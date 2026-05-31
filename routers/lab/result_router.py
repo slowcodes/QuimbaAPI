@@ -426,6 +426,8 @@ def send_app_notice(
         ],
         bcc=["charlesezenna@gmail.com"],
         background=False,
+        transaction_id=client.transaction_id,
+        channel=Channel.Email,
     )
 
     if not email_sent:

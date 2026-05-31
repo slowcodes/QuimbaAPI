@@ -104,19 +104,6 @@ def delete_service_booking(service_booking_id: int,
         return is_deleted
     return {"delete": False, "msg": is_deleted['msg']}
 
-
-@service_router.get("/track/{service_booking_id}")
-def track_service_booking(service_booking_id: int,
-                          repo: ServiceRepository = Depends(service_repository),
-                          queue_repo: QueueRepository = Depends(queue_repository),*, 
-    current_user: Annotated[UserDTO, Depends(get_current_active_user)]
-):
-    service_booking = repo.get_service_booking(service_booking_id)
-    if service_booking is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Service booking not found")
-    return queue_repo.track_booking_from_queue(service_booking_id)
-
-
 @service_router.get("/service-booking-status/{queue_id}")
 def service_booking_status(queue_id: int, repo: ServiceRepository = Depends(service_repository),*, 
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]

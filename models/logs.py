@@ -24,6 +24,9 @@ class Channel(Enum):
 
 class LogType(Enum):
     Notification = 'Notification'
+    INFO = 'INFO'
+    ERROR = 'ERROR'
+
 
 
 class Status(Enum):

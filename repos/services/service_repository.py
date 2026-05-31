@@ -3,7 +3,7 @@ from typing import List, Optional
 import logging
 
 from sqlalchemy import String, cast, or_
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from dtos.services import ServiceBookingDTO, ServiceBookingDetailDTO, BusinessServiceDTO, ServiceBookingWithTrxDTO
 from models.client import Client, Person
@@ -118,7 +118,9 @@ class ServiceRepository:
         search_text: Optional[str] = None,
     ) -> dict:
 
-        query = self.session.query(ServiceBooking)
+        query = self.session.query(ServiceBooking).options(
+            joinedload(ServiceBooking.transaction).joinedload(Transaction.user)
+        )
         joined_transaction = False
         joined_booking_detail = False
         joined_client = False
