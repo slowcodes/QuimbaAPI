@@ -97,8 +97,10 @@ class ConsultationsRepository:
 
                     client_service_cart.client_service_cart_details = cart
         # get prescription (if any)
-        prescription_link = self.db.query(ConsultationPrescription) \
-            .filter(ConsultationPrescription.consultation_cart_id == client_service_cart.id).one_or_none()
+        prescription_link = None
+        if client_service_cart:
+            prescription_link = self.db.query(ConsultationPrescription) \
+                .filter(ConsultationPrescription.consultation_cart_id == client_service_cart.id).one_or_none()
         prescription_dto = None
 
         if prescription_link:

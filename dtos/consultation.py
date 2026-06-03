@@ -30,7 +30,7 @@ class QuickConsultDTO(BaseModel):
 
 class PresentingSymptomDTO(BaseModel):
     clinical_examination_id: Optional[int] = None
-    symptom_id: int
+    symptom_id: Optional[int] = None
     severity: str
     frequency: str
     agreviating_factors: Optional[str] = None

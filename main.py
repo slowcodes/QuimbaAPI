@@ -1,6 +1,7 @@
 import logging
 import asyncio
-from datetime import datetime
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 import uvicorn
@@ -28,6 +29,43 @@ from security.dependencies import refresh_access_token
 from fastapi.staticfiles import StaticFiles
 from storage import UPLOADS_DIR
 from services.notification_service import run_hourly_user_notification_generator
+
+
+def configure_logging():
+    log_dir = Path(os.getenv("LOG_DIR", "/app/logs"))
+    log_dir.mkdir(parents=True, exist_ok=True)
+
+    log_file = log_dir / os.getenv("LOG_FILE", "quimba-api.log")
+    log_level = os.getenv("LOG_LEVEL", "INFO").upper()
+    log_format = "%(asctime)s - %(levelname)s - %(name)s - %(message)s"
+
+    formatter = logging.Formatter(log_format)
+
+    file_handler = RotatingFileHandler(
+        log_file,
+        maxBytes=int(os.getenv("LOG_MAX_BYTES", 10 * 1024 * 1024)),
+        backupCount=int(os.getenv("LOG_BACKUP_COUNT", 5)),
+    )
+    file_handler.setFormatter(formatter)
+
+    console_handler = logging.StreamHandler()
+    console_handler.setFormatter(formatter)
+
+    root_logger = logging.getLogger()
+    root_logger.setLevel(log_level)
+    root_logger.handlers.clear()
+    root_logger.addHandler(file_handler)
+    root_logger.addHandler(console_handler)
+
+    for logger_name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
+        uvicorn_logger = logging.getLogger(logger_name)
+        uvicorn_logger.handlers = root_logger.handlers
+        uvicorn_logger.setLevel(log_level)
+        uvicorn_logger.propagate = False
+
+
+configure_logging()
+logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title="Quimba API",
@@ -81,11 +119,6 @@ async def stop_user_notification_generator():
 # whatsapp message status, on
 # widal colors issues,
 # send_sms()
-
-# Configure logging
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
-
 
 # Define the custom exception handler
 @app.exception_handler(RequestValidationError)
@@ -154,13 +187,7 @@ if os.getenv("AUTO_CREATE_TABLES", "false").lower() == "true":
     Base.metadata.create_all(bind=engine)
     bootstrap.db_data_init.load_pg_data()
 
-logging.basicConfig(
-    filename='app.log',  # File where logs will be written
-    level=logging.ERROR,  # Log level threshold
-    format='%(asctime)s - %(levelname)s - %(message)s'  # Log format
-)
-current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-logging.error("Quimba has started. Startup time: "+current_time)
+logger.info("Quimba has started.")
 
 if __name__ == '__main__':
 

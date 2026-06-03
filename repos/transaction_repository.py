@@ -22,6 +22,7 @@ from models.services.services import ServiceBooking, BookingStatus, Bundles, Ser
 from models.transaction import Transaction, TransactionType, ReferredTransaction, PackageTransaction, \
     ReferredTransactionSettlement, ReferredTransactionSettlementDetail, ReferredTransactionStatus
 from repos.services.service_repository import ServiceRepository
+from repos.consultation.consultation_repository import ConsultationsRepository
 from utils.functions import generate_transaction_id, sqlalchemy_to_dict
 
 
@@ -30,6 +31,7 @@ class TransactionRepository:
     def __init__(self, db_session: Session):
         self.db_session = db_session
         self.service_repository = ServiceRepository(self.db_session)
+        self.consultations_repository = ConsultationsRepository(self.db_session)
 
     ModelType = TypeVar("ModelType", bound=Base)
 
@@ -118,6 +120,14 @@ class TransactionRepository:
         if last_date:
             return query.filter(column <= last_date)
         return query
+
+    @staticmethod
+    def _dto_to_dict(dto):
+        if dto is None:
+            return None
+        if hasattr(dto, "model_dump"):
+            return dto.model_dump()
+        return dto.dict()
 
     def get_lab_transaction_packages(self, transaction_id):
         cols = [Bundles.bundles_name,
@@ -408,8 +418,12 @@ class TransactionRepository:
                             'ext_turn_around_time': 10
                         })
                     elif booking_detail.booking_type == BookingType.Consultation or booking_detail.booking_type == BookingType.Appointment:
-                        dtl = ConsultationQueueDTO.from_orm(
-                            booking_detail.consultation_queue) if booking_detail.consultation_queue else None
+                        queue = booking_detail.consultation_queue
+                        consultation_details = (
+                            self.consultations_repository.get_consultation_details_by_queue_id(queue.id)
+                            if queue else None
+                        )
+                        dtl = ConsultationQueueDTO.from_orm(queue) if queue else None
                         dtl = f"Consultation - {dtl.specialization.department} with {dtl.schedule.consultant.user.person.first_name} {dtl.schedule.consultant.user.person.last_name} ({dtl.notes})" if dtl and dtl.specialization else "Consultation Service"
                         consultation_list.append({
                             'service_id': booking_detail.service_id,
@@ -417,7 +431,8 @@ class TransactionRepository:
                             'service_name': dtl,
                             'price': booking_detail.price_code_rel.service_price,
                             'price_code': booking_detail.price_code_rel.id,
-                            'ext_turn_around_time': 15
+                            'ext_turn_around_time': 15,
+                            'consultation_details': self._dto_to_dict(consultation_details)
                         })
 
             if (

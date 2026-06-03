@@ -44,9 +44,7 @@ def get_transaction(transaction_id: int,
                     current_user: Annotated[UserDTO, Depends(get_current_active_user)],
                     repo: TransactionRepository = Depends(transaction_repo),
                     ):
-    ftd = jsonable_encoder(
-        repo.get_by_id(transaction_id)
-    )
+    ftd = jsonable_encoder(repo.get_by_id(transaction_id))
     if ftd is not None:
         return JSONResponse(status_code=status.HTTP_200_OK,
                             content={'data': ftd, 'error': False, 'msg': 'Transaction fetched successfully'})

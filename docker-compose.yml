@@ -35,6 +35,8 @@ services:
       - REDIS_HOST=cache
       - DATABASE_URL=postgresql://quimba:secretofthesand@db:5432/postgres
       - UPLOADS_DIR=/app/uploads
+      - LOG_DIR=/app/logs
+      - LOG_LEVEL=INFO
     depends_on:
       - db
       - cache
@@ -43,6 +45,7 @@ services:
       - quimba_network
     volumes:
       - app_uploads:/app/uploads
+      - app_logs:/app/logs
   db:
     image: postgres:13
     environment:
@@ -60,5 +63,6 @@ volumes:
   postgres_data:
   redis_data:
   app_uploads:
+  app_logs:
 networks:
   quimba_network:  # Shared network for all containers
