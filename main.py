@@ -32,7 +32,7 @@ from services.notification_service import run_hourly_user_notification_generator
 
 
 def configure_logging():
-    log_dir = Path(os.getenv("LOG_DIR", "/app/logs"))
+    log_dir = Path(os.getenv("LOG_DIR", "logs"))
     log_dir.mkdir(parents=True, exist_ok=True)
 
     log_file = log_dir / os.getenv("LOG_FILE", "quimba-api.log")

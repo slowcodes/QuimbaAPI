@@ -1,7 +1,7 @@
 import traceback
 from typing import List
 
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session, joinedload
 
 from dtos.all import DataResponseDTO
@@ -97,10 +97,6 @@ class CollectedSamplesRepository(BaseRepository):
             .join(ServiceBookingDetail.booking)
             .join(User, CollectedSamples.collected_by == User.id)
             .join(Person, User.person_id == Person.id)
-            .options(
-                joinedload(CollectedSamples.user).joinedload(User.person),
-                joinedload(CollectedSamples.queue),
-            )
         )
 
         # --- Filter: Lab ID ---
@@ -150,9 +146,19 @@ class CollectedSamplesRepository(BaseRepository):
                 )
             )
 
+        total = (
+            query.order_by(None)
+            .with_entities(func.count(CollectedSamples.id.distinct()))
+            .scalar()
+        )
+
         # --- Pagination and ordering ---
         samples = (
-            query.order_by(CollectedSamples.collected_at.desc())
+            query.options(
+                joinedload(CollectedSamples.user).joinedload(User.person),
+                joinedload(CollectedSamples.queue),
+            )
+            .order_by(CollectedSamples.collected_at.desc())
             .offset(skip)
             .limit(limit)
             .all()
@@ -161,7 +167,7 @@ class CollectedSamplesRepository(BaseRepository):
         data = [CollectedSamplesDTO.from_orm(sample) for sample in samples]
         return DataResponseDTO[CollectedSamplesDTO](
             data=data,
-            total=query.count()
+            total=total or 0
         )
 
     def get_sample_by_id(self, sample_id) -> CollectedSamplesDTO | None:

@@ -22,6 +22,14 @@ from routers.lab.queue_router import get_queue_repository
 from security.dependencies import get_current_active_user
 
 sample_collection_router = APIRouter(prefix="/api/laboratories/collected-samples", tags=["Sample Collection"])
+COLLECTED_SAMPLES_CACHE_PREFIX = "collected_samples"
+LAB_QUEUE_CACHE_PREFIX = "lab_queue"
+
+
+def clear_cache_by_prefix(redis, prefix: str) -> None:
+    keys = list(redis.scan_iter(f"{prefix}:*"))
+    if keys:
+        redis.delete(*keys)
 
 
 @sample_collection_router.get("/sample-types")
@@ -79,11 +87,17 @@ def create_collected_sample(
         )
     )
     sample_data.collected_by = current_user.id
-    return repo.add_collected_sample(sample_data)
+    sample = repo.add_collected_sample(sample_data)
+
+    redis = get_redis_client()
+    clear_cache_by_prefix(redis, COLLECTED_SAMPLES_CACHE_PREFIX)
+    clear_cache_by_prefix(redis, LAB_QUEUE_CACHE_PREFIX)
+
+    return sample
 
 
 @sample_collection_router.get("/")  # response_model=List[CollectedSamplesDTO]
-def get_collected_samples(skip: int = 0, limit: int = 10, lab_id: int = 0, booking_id: int = 0,
+def get_collected_samples(skip: int = 0, limit: int = 20, lab_id: int = 0, booking_id: int = 0,
                           start_date: str = None, last_date: str = None, status: QueueStatus = QueueStatus.Processing,
                           search_keyword: str = None, refresh: int = 0, client_id: int = 0,
                           repo: CollectedSamplesRepository = Depends(get_repository),*, 
@@ -95,7 +109,7 @@ def get_collected_samples(skip: int = 0, limit: int = 10, lab_id: int = 0, booki
         'status': status
     }
     redis = get_redis_client()
-    cache_key = f"clients:{skip}:{limit}:{lab_id}:{booking_id}:{start_date}:{last_date}:{status}:{search_keyword}:{client_id}"
+    cache_key = f"{COLLECTED_SAMPLES_CACHE_PREFIX}:{skip}:{limit}:{lab_id}:{booking_id}:{start_date}:{last_date}:{status}:{search_keyword}:{client_id}"
     cached_samples = redis.get(cache_key)
 
     if cached_samples and refresh == 0:
@@ -134,6 +148,10 @@ def delete_collected_sample(sample_id: int,
 
     # Perform delete operation using repository method
     repo.delete_collected_sample(sample_id)
+
+    redis = get_redis_client()
+    clear_cache_by_prefix(redis, COLLECTED_SAMPLES_CACHE_PREFIX)
+    clear_cache_by_prefix(redis, LAB_QUEUE_CACHE_PREFIX)
 
     return {"message": "Collected sample deleted successfully"}
 
