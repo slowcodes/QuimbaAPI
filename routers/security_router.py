@@ -105,7 +105,8 @@ async def get_roles(
 async def getUserById(id: int,
                       auth=Depends(auth_repo),
                       person_repo=Depends(get_person_repository),
-                      security=Depends(require_role_and_privilege(20, "read")),*, 
+                      # security=Depends(require_role_and_privilege(20, "read")),
+                      *,
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
     usr_details = auth.get_user_by_id(id)
@@ -163,7 +164,7 @@ def add_group(group: UserGroupDTO,
 @security_router.post("/users/group/member")
 def add_group_member(member: UserGroupMemberDTO,
                      auth=Depends(auth_repo),
-                     security=Depends(require_role_and_privilege(20, "write")),*, 
+                     security=Depends(require_role_and_privilege(20, "write")),*,
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
     return auth.add_user_to_group(member)
@@ -181,7 +182,8 @@ def remove_group_member(user_id: int, group_id: int,
 @security_router.get("/users/group/member/")
 def get_all_user_group_members(user_id: int,
                                auth=Depends(auth_repo),
-                               security=Depends(require_role_and_privilege(20, "read")),*, 
+                               # security=Depends(require_role_and_privilege(20, "read")),
+                               *,
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
     return auth.get_all_user_groups(user_id)
