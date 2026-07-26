@@ -273,9 +273,6 @@ def archive_completed_lab_booking(booking: ServiceBookingDTO,
                                   current_user: Annotated[UserDTO, Depends(get_current_active_user)],
                                   repo: ResultRepository = Depends(sample_result_repo)):
     state = repo.archive_result(booking.id, current_user)
-
-    # log = repo.log_booking_result(booking.id, ResultStatus.Archived)
-
     if state is None:
         raise HTTPException(status_code=204, detail="No content found")
     return
