@@ -29,6 +29,7 @@ from security.dependencies import refresh_access_token
 from fastapi.staticfiles import StaticFiles
 from storage import UPLOADS_DIR
 from services.notification_service import run_hourly_user_notification_generator
+from services.daily_transaction_report_service import run_daily_transaction_report_service
 
 
 def configure_logging():
@@ -87,6 +88,7 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 r = redis.Redis(host="localhost", port=6379, db=0)
 notification_generator_task = None
+daily_transaction_report_task = None
 
 
 @app.on_event("startup")
@@ -102,6 +104,12 @@ async def start_user_notification_generator():
     notification_generator_task = asyncio.create_task(run_hourly_user_notification_generator())
 
 
+@app.on_event("startup")
+async def start_daily_transaction_report_service():
+    global daily_transaction_report_task
+    daily_transaction_report_task = asyncio.create_task(run_daily_transaction_report_service())
+
+
 @app.on_event("shutdown")
 async def stop_user_notification_generator():
     if notification_generator_task is None:
@@ -109,6 +117,17 @@ async def stop_user_notification_generator():
     notification_generator_task.cancel()
     try:
         await notification_generator_task
+    except asyncio.CancelledError:
+        pass
+
+
+@app.on_event("shutdown")
+async def stop_daily_transaction_report_service():
+    if daily_transaction_report_task is None:
+        return
+    daily_transaction_report_task.cancel()
+    try:
+        await daily_transaction_report_task
     except asyncio.CancelledError:
         pass
 

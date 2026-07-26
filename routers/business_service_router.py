@@ -26,3 +26,16 @@ def get_service(service_id: int, repo: BusinessServiceRepository = Depends(servi
     if not service:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Service not found")
     return service
+
+
+@business_service_router.put("", response_model=BusinessServiceDTO)
+def update_service(service: BusinessServiceDTO, repo: BusinessServiceRepository = Depends(service_repository),*,
+    current_user: Annotated[UserDTO, Depends(get_current_active_user)]
+):
+    if service.service_id is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Service id is required")
+
+    updated_service = repo.update(service.service_id, service)
+    if not updated_service:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Service not found")
+    return updated_service

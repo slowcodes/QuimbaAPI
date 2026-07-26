@@ -122,6 +122,7 @@ class Client(Base, SoftDeleteMixin):
     service_carts = relationship("ClientServiceCart", back_populates="client")
     prescriptions = relationship("Prescription", back_populates="client", cascade="all, delete-orphan")
     service_bookings = relationship("ServiceBooking", back_populates="client")
+    privacy_settings = relationship("Privacy", back_populates="client", cascade="all, delete-orphan")
     # referral = relationship("OrganizationPeople", back_populates="client")
 
 
@@ -287,20 +288,20 @@ class Vitals(Base):
     client_id = Column(Integer, ForeignKey("client.id", ondelete="cascade"))
 
 
-class PrivacyType(str, Enum):
-    Complete = 'Complete_Anonymity'
-    Basic = 'Basic_Anonymity'
-    Marketing_Comm = 'Marketing_Comm'
+class PrivacySettingParam(str, Enum):
+    is_age_private = "is_age_private"
+    is_sex_private = "is_sex_private"
+    is_name_private = "is_name_private"
 
 
 class Privacy(Base):
     __tablename__ = "client_privacy"
     id = Column(Integer, primary_key=True, index=True)
     client_id = Column(Integer, ForeignKey("client.id", ondelete="cascade"))
-    is_age_privacy = Column(Boolean, default=False)
-    is_sex_privacy = Column(Boolean, default=False)
-    is_name_privacy = Column(Boolean, default=False)
-    is_others_privacy = Column(Boolean, default=False)
+    setting_param = Column(SqlEnum(PrivacySettingParam), nullable=False)
+    setting_value = Column(Boolean, default=False, nullable=False)
+
+    client = relationship("Client", back_populates="privacy_settings")
 
 
 class ClientNotification(Base):

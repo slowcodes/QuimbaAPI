@@ -1,5 +1,5 @@
 from typing import Annotated
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from starlette import status
 import json
 from fastapi.encoders import jsonable_encoder
@@ -7,17 +7,23 @@ from security.dependencies import get_current_active_user
 from cache.redis import get_redis_client, decode_bytes
 from dtos.people import ClientDTO, OrganisationDTO
 from dtos.auth import UserDTO
+from dtos.client.privacy import ClientPrivacyCreate, ClientPrivacyDTO, ClientPrivacyUpdate
 from sqlalchemy.orm import Session
 from db import get_db
 from starlette.responses import JSONResponse
 
 from repos.client.client_repository import ClientRepository
+from repos.client.privacy_repository import ClientPrivacyRepository
 
 client_router = APIRouter()
 
 
 def get_client_repository(db: Session = Depends(get_db)) -> ClientRepository:
     return ClientRepository(db)
+
+
+def get_client_privacy_repository(db: Session = Depends(get_db)) -> ClientPrivacyRepository:
+    return ClientPrivacyRepository(db)
 
 
 @client_router.get('/api/clients/', tags=['Clients'])
@@ -44,6 +50,44 @@ async def get_all_clients(skip: int = 0,
     redis.set(cache_key, json.dumps(safe_data), ex=300)  # Cache for 5 minutes
     # return JSONResponse(status_code=status.HTTP_200_OK, content=data)
     return data
+
+
+@client_router.get('/api/clients/privacy', response_model=list[ClientPrivacyDTO], tags=['Clients', 'Privacy'])
+def get_client_privacy_settings(
+    client_id: int,
+    repo: ClientPrivacyRepository = Depends(get_client_privacy_repository), *,
+    current_user: Annotated[UserDTO, Depends(get_current_active_user)]
+):
+    return repo.get_by_client(client_id)
+
+
+@client_router.post('/api/clients/privacy', response_model=ClientPrivacyDTO, status_code=status.HTTP_201_CREATED,
+                    tags=['Clients', 'Privacy'])
+def create_client_privacy_setting(
+    privacy: ClientPrivacyCreate,
+    repo: ClientPrivacyRepository = Depends(get_client_privacy_repository), *,
+    current_user: Annotated[UserDTO, Depends(get_current_active_user)]
+):
+    try:
+        created_privacy = repo.create(privacy)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
+
+    if not created_privacy:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
+    return created_privacy
+
+
+@client_router.put('/api/clients/privacy', response_model=ClientPrivacyDTO, tags=['Clients', 'Privacy'])
+def update_client_privacy_setting(
+    privacy: ClientPrivacyUpdate,
+    repo: ClientPrivacyRepository = Depends(get_client_privacy_repository), *,
+    current_user: Annotated[UserDTO, Depends(get_current_active_user)]
+):
+    updated_privacy = repo.update(privacy)
+    if not updated_privacy:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Client privacy setting not found")
+    return updated_privacy
 
 
 @client_router.get('/api/clients/client', response_model=None, tags=['Clients'])
@@ -119,5 +163,4 @@ def get_occupations(repo: ClientRepository = Depends(get_client_repository),*,
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
     return repo.get_occupations()
-
 

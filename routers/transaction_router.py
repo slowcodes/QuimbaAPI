@@ -112,7 +112,7 @@ def read_transactions(path: str, limit: int = 15, skip: int = 0,
                       last_date: str = '',
                       date_filter_status: str = '',
                       transaction_type: TransactionType = TransactionType.All,
-                      repo: TransactionRepository = Depends(transaction_repo),*, 
+                      repo: TransactionRepository = Depends(transaction_repo),*,
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
     date_filter = DateFilterDTO(
@@ -268,4 +268,4 @@ def get_payments(limit: int = 15, skip: int = 0,
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
     return repo.get_payments(limit, skip, transaction_type, client_id,
-                             start_date, last_date)
+                             start_date, last_date, date_filter_status)

@@ -1,0 +1,99 @@
+import asyncio
+import importlib
+from datetime import date, datetime, time
+
+import pytest
+
+
+def test_daily_report_service_sends_current_date_at_scheduled_time(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///:memory:")
+    report_service = importlib.import_module("services.daily_transaction_report_service")
+
+    current_time = datetime(2026, 7, 23, 20, 29)
+    sent_dates = []
+    sleep_seconds = []
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return current_time
+
+    async def sleep_without_waiting(seconds):
+        nonlocal current_time
+        sleep_seconds.append(seconds)
+        current_time = datetime(2026, 7, 23, 20, 30)
+
+    def send_once(report_date):
+        sent_dates.append(report_date)
+        raise asyncio.CancelledError()
+
+    monkeypatch.setattr(report_service, "DAILY_TRANSACTION_REPORT_TIME", "2030")
+    monkeypatch.setattr(report_service, "datetime", FixedDateTime)
+    monkeypatch.setattr(report_service.asyncio, "sleep", sleep_without_waiting)
+    monkeypatch.setattr(report_service, "send_daily_transaction_report_once", send_once)
+
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(report_service.run_daily_transaction_report_service())
+
+    assert sent_dates == [current_time.date()]
+    assert sleep_seconds == [60]
+
+
+def test_daily_report_time_parser_accepts_hhmm(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///:memory:")
+    report_service = importlib.import_module("services.daily_transaction_report_service")
+
+    assert report_service._parse_schedule_time("2030") == time(20, 30)
+    assert report_service._parse_schedule_time("20:30") == time(20, 30)
+
+
+def test_daily_report_email_uses_resend_to_email_fallback(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///:memory:")
+    monkeypatch.delenv("DAILY_TRANSACTION_REPORT_TO_EMAIL", raising=False)
+    monkeypatch.setenv("RESEND_TO_EMAIL", "reports@example.com")
+
+    report_service = importlib.import_module("services.daily_transaction_report_service")
+    report_service = importlib.reload(report_service)
+
+    assert report_service.DAILY_TRANSACTION_REPORT_TO_EMAIL == "reports@example.com"
+
+
+def test_daily_report_pdf_uses_formatted_layout(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///:memory:")
+    report_service = importlib.import_module("services.daily_transaction_report_service")
+    service = report_service.DailyTransactionReportService.__new__(report_service.DailyTransactionReportService)
+
+    pdf_content = service._render_pdf(
+        {
+            "report_date": date(2026, 7, 24),
+            "summary": {
+                "total_revenue": 25000,
+                "cash": 10000,
+                "pos": 5000,
+                "bank_transfer": 10000,
+                "balance": 0,
+            },
+            "details": [
+                {
+                    "transaction_id": 123,
+                    "transaction_date": "2026-07-24",
+                    "client": "Ada Lovelace",
+                    "agent": "Grace Hopper",
+                    "services": "Consultation; Lab service; Pharmacy",
+                    "status": "Completed",
+                    "payments": "Cash: 10,000.00; PoS: 5,000.00",
+                    "total": 25000,
+                    "paid": 25000,
+                    "balance": 0,
+                }
+            ],
+        }
+    )
+
+    assert pdf_content.startswith(b"%PDF-1.4")
+    assert b"/Helvetica-Bold" in pdf_content
+    assert b"Daily Transaction Report" in pdf_content
+    assert b"Summary" in pdf_content
+    assert b"Transactions" in pdf_content
+    assert b"Ada Lovelace" in pdf_content
+    assert b"32.00 390.00 778.00 23.00 re" in pdf_content

@@ -12,7 +12,8 @@ from models.client import *
 from models.lab.lab import Laboratory, LabServiceGroup, LabService, LabServiceGroupTag, Experiment, ExperimentParameter, \
     ExperimentParameterBounds, LabServiceExperiment, SampleResult, CollectedSamples, LabServicesQueue, LabType, \
     QueueStatus, ResultStatus
-from models.services.services import PriceCode, BusinessServices, ServiceBooking, ServiceBookingDetail, BookingType
+from models.services.services import PriceCode, BusinessServices, ServiceBooking, ServiceBookingDetail, BookingType, \
+    StoreVisibility
 from models.transaction import Transaction
 from repos.lab.experiment_repository import ExperimentRepository
 from repos.services.price_repository import PriceRepository
@@ -77,9 +78,14 @@ class LabRepository:
                 len(keyword) > 0) else self.session.query(
             LabServiceGroup).count()
 
-    def get_lab_services(self, skip, limit, lab_id: int, keyword):
+    def get_lab_services(self, skip, limit, lab_id: int, keyword, ignore_disabled_visibility: bool = True):
         search_keyword = (keyword or "").strip()
         query = self.session.query(LabService).filter(LabService.deleted_at.is_(None))
+
+        if ignore_disabled_visibility:
+            query = query.join(BusinessServices, BusinessServices.service_id == LabService.service_id).filter(
+                BusinessServices.visibility != StoreVisibility.Disabled
+            )
 
         # Add conditions based on lab_id
         if lab_id != 0:

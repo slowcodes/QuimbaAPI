@@ -3,6 +3,7 @@ from typing import List, Optional, Dict
 
 from pydantic import EmailStr, BaseModel, Field, validator
 from datetime import date, datetime
+from dtos.client.privacy import ClientPrivacyDTO
 from models.client import Sex, MaritalStatus, VitalType, ProfTitle
 
 
@@ -106,6 +107,7 @@ class BasicClientDTO(BaseModel):
     lga: Optional[LgaDTO] = None
     marital_status: Optional[str] = None
     date_of_birth: Optional[date] = None
+    privacy_settings: List[ClientPrivacyDTO] = Field(default_factory=list)
 
     class Config:
         from_attributes = True
@@ -123,6 +125,7 @@ class ClientDTO(BaseModel):
     photo: Optional[bytes] = None
     person: Optional[PersonDTO] = None
     organization: Optional[OrganisationDTO] = None
+    privacy_settings: List[ClientPrivacyDTO] = Field(default_factory=list)
 
     # @validator("locality", pre=True, always=True)
     # def validate_locality(cls, v):

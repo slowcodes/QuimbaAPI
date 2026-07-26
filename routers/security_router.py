@@ -81,6 +81,7 @@ async def sign_up(signup_dto: AccountDTO,
 
 @security_router.get("/users/me/", response_model=UserDTO)
 async def read_users_me(
+        # security=Depends(require_role_and_privilege(20, "read")), *,
         current_user: Annotated[UserDTO, Depends(get_current_active_user)],
 ):
     return current_user
@@ -88,7 +89,7 @@ async def read_users_me(
 
 @security_router.get("/users")
 async def get_all_user(skip: int = 0, limit: int = 20, auth=Depends(auth_repo),
-                       security=Depends(require_role_and_privilege(20, "read")),*, 
+                       security=Depends(require_role_and_privilege(20, "read")),*,
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
     return auth.get_all_users(limit, skip)
@@ -141,8 +142,7 @@ async def reset_user_password(password: str,
 
 @security_router.get("/users/group/")  # response_model=List[UserGroupDTO]
 async def get_groups(
-        auth=Depends(auth_repo),
-        security=Depends(require_role_and_privilege(20, "read")),*, 
+        auth=Depends(auth_repo),*,
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
     return auth.get_all_groups()

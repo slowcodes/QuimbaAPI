@@ -187,7 +187,9 @@ class ResultRepository:
 
         return {
             'data': [SampleResultDTO.from_orm(record) for record in res],
-            'total': total
+            'total': total,
+            'total_verified': base_query.join(LabVerifiedResult, LabVerifiedResult.result_id == SampleResult.id).count(),
+            # 'total_not_verified': base_query.outerjoin(LabVerifiedResult, LabVerifiedResult.result
         }
 
     def compute_avg_processing_time(self, lab_service_id: int = 0, lab_id: int = 0, date_filter: DateFilterDTO = None):

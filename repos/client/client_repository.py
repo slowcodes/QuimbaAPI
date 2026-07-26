@@ -17,6 +17,7 @@ from repos.client.drug_allergy_repository import DrugAllergyRepository
 from repos.client.food_allergy_repository import FoodAllergyRepository
 from repos.client.life_style_repository import ClientLifestyleRepository
 from repos.client.notification_repository import NotificationRepository
+from repos.client.privacy_repository import ClientPrivacyRepository
 from repos.client.vital_rpository import VitalsRepository
 
 logger = logging.getLogger(__name__)
@@ -31,6 +32,7 @@ class ClientRepository:
     def __init__(self, session: Session):
         self.user_repository = UserRepository(session)
         self.notification = NotificationRepository(session)
+        self.privacy_repository = ClientPrivacyRepository(session)
         self.session = session
         self.vital_repository = VitalsRepository(session)
         self.col = [
@@ -251,7 +253,8 @@ class ClientRepository:
                     'first_name': rs.first_name,
                     'last_name': rs.last_name,
                     'middle_name': rs.middle_name,
-                    'notifications': self.notification.get_subscriptions_by_client(rs.id, 100, 0)
+                    'notifications': self.notification.get_subscriptions_by_client(rs.id, 100, 0),
+                    'privacy_settings': self.privacy_repository.get_by_client(rs.id)
                 })
 
             return {
@@ -404,6 +407,7 @@ class ClientRepository:
                 'locality': (self.get_lga(rs.lga_id)).__dict__,
                 'occupation': (self.get_occupation(rs.occupation_id)).__dict__,
                 'notifications': self.notification.get_subscriptions_by_client(rs.id, 100, 0),
+                'privacy_settings': self.privacy_repository.get_by_client(rs.id),
                 'vitals': self.vital_repository.get_vitals_by_client_id(rs.id, 0, 100)['data'],
                 'food_allergy': food_allergy_repository.get_by_client(rs.id),
                 'drug_allergy': drug_allergy_repository.get_by_client(rs.id),
@@ -501,6 +505,7 @@ class ClientRepository:
                         'marital_status': 'Single',
                         'lga_id': client.lga_id,
                         'occupation_id': client.occupation_id,
+                        'privacy_settings': self.privacy_repository.get_by_client(client.id),
                         # 'state_id': client.state_id,
                     }
                 )

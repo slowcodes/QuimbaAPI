@@ -128,10 +128,14 @@ def add_lab_services_detail(lab_service: LaboratoryServiceDetailDTO,
 
 @lab_router.get('/api/laboratories/services', tags=['Laboratories', 'Laboratory Service'])
 def get_all_lab_services(lab_repository: LabRepository = Depends(get_lab_repository), skip: int = 0, limit: int = 10,
-                         lab_id: int = 1, search='',*, 
+                         lab_id: int = 1, search='',
+                         ignore_disabled_visibility: bool = Query(
+                             True,
+                             description="When true, lab services with Disabled business-service visibility are excluded"
+                         ),*,
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
-    return lab_repository.get_lab_services(skip, limit, lab_id, search)
+    return lab_repository.get_lab_services(skip, limit, lab_id, search, ignore_disabled_visibility)
 
 
 @lab_router.get('/api/laboratories/services/group/', tags=['Laboratories', 'Laboratory Service', 'Group Tags'])

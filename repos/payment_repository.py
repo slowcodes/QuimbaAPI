@@ -1,12 +1,13 @@
-from typing import List
+from datetime import date, datetime
+from typing import List, Optional
 
-from sqlalchemy import and_, func
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from dtos.transaction import PaymentDTO, TransactionDTO
 from models.auth import User
 from models.client import Person
-from models.transaction import Transaction, PaymentMethod
+from models.transaction import Transaction, PaymentMethod, TransactionType
 from models.services.services import ServiceBooking
 from models.transaction import Payments, ServiceType
 from repos.auth_repository import UserRepository
@@ -158,36 +159,82 @@ class PaymentRepository:
     def get_payments_by_transaction_id(db: Session, transaction_id: int) -> List[Payments]:
         return db.query(Payments).filter(Payments.transaction_id == transaction_id).all()
 
+    @staticmethod
+    def _coerce_date(value) -> Optional[date]:
+        if not value:
+            return None
+        if isinstance(value, datetime):
+            return value.date()
+        if isinstance(value, date):
+            return value
+        if isinstance(value, str):
+            value = value.strip()
+            if not value:
+                return None
+            try:
+                return datetime.fromisoformat(value).date()
+            except ValueError:
+                return datetime.strptime(value[:10], "%Y-%m-%d").date()
+        return value
+
+    def _apply_date_filter(self, query, column, start_date=None, last_date=None):
+        start_date = self._coerce_date(start_date)
+        last_date = self._coerce_date(last_date)
+
+        if start_date and last_date:
+            return query.filter(column.between(start_date, last_date))
+        if start_date:
+            return query.filter(column >= start_date)
+        if last_date:
+            return query.filter(column <= last_date)
+        return query
+
     def get_payments(self, limit=20, skip=0, transaction_type: str = None, client_id=0,
-                     start_date: str = '', last_date: str = ''):
+                     start_date: str = '', last_date: str = '', date_filter_status: str = ''):
 
         # Base query
         rs = self.db_session.query(Payments)
+        joined_transaction = False
+
+        def join_transaction():
+            nonlocal rs, joined_transaction
+            if not joined_transaction:
+                rs = rs.join(Transaction, Payments.transaction_id == Transaction.id)
+                joined_transaction = True
+
         if transaction_type:
             try:
                 method = PaymentMethod(transaction_type)
                 rs = rs.filter(Payments.payment_method == method)
             except ValueError:
-                pass
+                try:
+                    status = TransactionType(transaction_type)
+                    if status != TransactionType.All:
+                        join_transaction()
+                        rs = rs.filter(Transaction.transaction_status == status)
+                except ValueError:
+                    pass
 
         if client_id != 0:
-            rs = rs.join(Transaction, Payments.transaction_id == Transaction.id) \
-                .join(ServiceBooking, ServiceBooking.transaction_id == Transaction.id) \
+            join_transaction()
+            rs = rs.join(ServiceBooking, ServiceBooking.transaction_id == Transaction.id) \
                 .filter(ServiceBooking.client_id == client_id)
 
-        # Apply date filters if valid dates are provided
-        if len(start_date) >= 8 and len(last_date) >= 8:
-            rs = rs.filter(
-                and_(
-                    Payments.payment_date >= start_date,
-                    Payments.payment_date <= last_date
-                )
-            )
+        if date_filter_status:
+            try:
+                status = TransactionType(date_filter_status)
+                if status != TransactionType.All:
+                    join_transaction()
+                    rs = rs.filter(Transaction.transaction_status == status)
+            except ValueError:
+                pass
+
+        rs = self._apply_date_filter(rs, Payments.payment_date, start_date, last_date)
 
         # get total amount before pagination
-        total_amount_query = sum(t.amount for t in rs if t.amount is not None)
+        total_amount_query = rs.with_entities(func.coalesce(func.sum(Payments.amount), 0)).scalar()
 
-        response = rs.offset(skip).limit(limit).all()
+        response = rs.order_by(Payments.payment_date.desc(), Payments.id.desc()).offset(skip).limit(limit).all()
 
         # Format response
         payments = [PaymentDTO.from_orm(payment) for payment in response]
