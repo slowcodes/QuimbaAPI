@@ -30,6 +30,7 @@ from fastapi.staticfiles import StaticFiles
 from storage import UPLOADS_DIR
 from services.notification_service import run_hourly_user_notification_generator
 from services.daily_transaction_report_service import run_daily_transaction_report_service
+from services.database_backup_service import run_database_backup_service
 
 
 def configure_logging():
@@ -89,6 +90,7 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)
 r = redis.Redis(host="localhost", port=6379, db=0)
 notification_generator_task = None
 daily_transaction_report_task = None
+database_backup_task = None
 
 
 @app.on_event("startup")
@@ -110,6 +112,12 @@ async def start_daily_transaction_report_service():
     daily_transaction_report_task = asyncio.create_task(run_daily_transaction_report_service())
 
 
+@app.on_event("startup")
+async def start_database_backup_service():
+    global database_backup_task
+    database_backup_task = asyncio.create_task(run_database_backup_service())
+
+
 @app.on_event("shutdown")
 async def stop_user_notification_generator():
     if notification_generator_task is None:
@@ -128,6 +136,17 @@ async def stop_daily_transaction_report_service():
     daily_transaction_report_task.cancel()
     try:
         await daily_transaction_report_task
+    except asyncio.CancelledError:
+        pass
+
+
+@app.on_event("shutdown")
+async def stop_database_backup_service():
+    if database_backup_task is None:
+        return
+    database_backup_task.cancel()
+    try:
+        await database_backup_task
     except asyncio.CancelledError:
         pass
 

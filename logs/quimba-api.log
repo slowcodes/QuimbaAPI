@@ -61011,3 +61011,59 @@ resend.exceptions.RateLimitError: You have reached your daily email sending quot
 2026-07-26 23:37:54,334 - INFO - uvicorn.error - Waiting for application startup.
 2026-07-26 23:37:55,364 - INFO - services.daily_transaction_report_service - Daily transaction report service scheduled for 23:16
 2026-07-26 23:37:55,364 - INFO - uvicorn.error - Application startup complete.
+2026-07-27 00:26:22,442 - INFO - uvicorn.error - Shutting down
+2026-07-27 00:26:22,650 - INFO - uvicorn.error - Waiting for application shutdown.
+2026-07-27 00:26:22,784 - INFO - uvicorn.error - Application shutdown complete.
+2026-07-27 00:26:22,787 - INFO - uvicorn.error - Finished server process [21283]
+2026-07-27 00:26:35,818 - INFO - main - Quimba has started.
+2026-07-27 00:26:35,821 - INFO - uvicorn.error - Started server process [23208]
+2026-07-27 00:26:35,821 - INFO - uvicorn.error - Waiting for application startup.
+2026-07-27 00:26:37,017 - INFO - services.daily_transaction_report_service - Daily transaction report service scheduled for 00:28
+2026-07-27 00:26:37,018 - INFO - uvicorn.error - Application startup complete.
+2026-07-27 00:28:00,338 - ERROR - messaging.resend - log_time=2026-07-26T23:28:00.337714+00:00 log_type=ERROR status=Failure channel=Email transaction_id=daily-report-2026-07-27 message=Failed to send Resend email.
+Traceback (most recent call last):
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/messaging/resend.py", line 77, in _send_mail
+    response = resend.Emails.send(params)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/resend/emails/_emails.py", line 286, in send
+    ).perform_with_content()
+      ^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/resend/request.py", line 49, in perform_with_content
+    resp = self.perform()
+           ^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/resend/request.py", line 37, in perform
+    raise_for_code_and_type(
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/resend/exceptions.py", line 263, in raise_for_code_and_type
+    raise error_from_list(
+resend.exceptions.RateLimitError: You have reached your daily email sending quota.
+2026-07-27 00:28:00,358 - INFO - services.daily_transaction_report_service - Daily transaction report generated: date=2026-07-27 transactions=0 pdf=reports/daily_transactions/daily_transaction_report_2026-07-27.pdf email_sent=False
+2026-07-27 01:11:22,117 - INFO - uvicorn.error - Shutting down
+2026-07-27 01:11:22,350 - INFO - uvicorn.error - Waiting for application shutdown.
+2026-07-27 01:11:22,557 - INFO - uvicorn.error - Application shutdown complete.
+2026-07-27 01:11:22,559 - INFO - uvicorn.error - Finished server process [23208]
+2026-07-27 01:12:14,884 - INFO - main - Quimba has started.
+2026-07-27 01:12:14,888 - INFO - uvicorn.error - Started server process [24816]
+2026-07-27 01:12:14,888 - INFO - uvicorn.error - Waiting for application startup.
+2026-07-27 01:12:18,654 - INFO - services.daily_transaction_report_service - Daily transaction report service scheduled for 00:28
+2026-07-27 01:12:18,655 - INFO - services.database_backup_service - Database backup service scheduled for 23:30
+2026-07-27 01:12:18,655 - INFO - uvicorn.error - Application startup complete.
+2026-07-27 01:12:46,203 - INFO - uvicorn.error - Shutting down
+2026-07-27 01:12:46,309 - INFO - uvicorn.error - Waiting for application shutdown.
+2026-07-27 01:12:46,313 - INFO - uvicorn.error - Application shutdown complete.
+2026-07-27 01:12:46,314 - INFO - uvicorn.error - Finished server process [24816]
+2026-07-27 01:13:06,782 - INFO - main - Quimba has started.
+2026-07-27 01:13:06,785 - INFO - uvicorn.error - Started server process [24908]
+2026-07-27 01:13:06,786 - INFO - uvicorn.error - Waiting for application startup.
+2026-07-27 01:13:09,286 - INFO - services.daily_transaction_report_service - Daily transaction report service scheduled for 00:28
+2026-07-27 01:13:09,286 - INFO - services.database_backup_service - Database backup service scheduled for 23:30
+2026-07-27 01:13:09,287 - INFO - uvicorn.error - Application startup complete.
+2026-07-27 01:13:22,051 - INFO - uvicorn.error - Shutting down
+2026-07-27 01:13:22,164 - INFO - uvicorn.error - Waiting for application shutdown.
+2026-07-27 01:13:22,167 - INFO - uvicorn.error - Application shutdown complete.
+2026-07-27 01:13:22,169 - INFO - uvicorn.error - Finished server process [24908]
+2026-07-27 01:13:33,013 - INFO - main - Quimba has started.
+2026-07-27 01:13:33,017 - INFO - uvicorn.error - Started server process [24947]
+2026-07-27 01:13:33,017 - INFO - uvicorn.error - Waiting for application startup.
+2026-07-27 01:13:35,285 - INFO - services.daily_transaction_report_service - Daily transaction report service scheduled for 00:28
+2026-07-27 01:13:35,286 - INFO - services.database_backup_service - Database backup service scheduled for 23:30
+2026-07-27 01:13:35,287 - INFO - uvicorn.error - Application startup complete.

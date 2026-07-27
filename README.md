@@ -54,6 +54,13 @@ RESEND_TO_EMAIL=recipient@example.com
 SEND_STARTUP_EMAIL=true
 ```
 
+Optional database backup configuration:
+```
+DATABASE_BACKUP_TIME=23:30
+DATABASE_BACKUP_LOCAL_DIR=backups/database
+DATABASE_BACKUP_EXTERNAL_DIR=/app/backups
+```
+
 Redis is assumed to be available at `localhost:6379` by default (see `main.py`).
 
 ## Run Locally
@@ -77,6 +84,7 @@ The API container already has `DATABASE_URL` configured to talk to the `db` serv
 
 Uploaded files are served by the API on both `/uploads/...` and `/api/uploads/...`.
 When running with Docker Compose, the API stores uploads in `/app/uploads`, backed by the `app_uploads` named volume so files remain available across container restarts.
+Database backups run daily at 23:30. In Docker Compose, backups are written to `/app/backups`, backed by the `app_backups` named volume. Outside a container, backups are written under `backups/database` in the application directory unless `DATABASE_BACKUP_LOCAL_DIR` is set.
 
 ## Database Initialization
 On startup, the app:

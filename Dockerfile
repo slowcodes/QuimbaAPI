@@ -13,7 +13,7 @@ ENV PYTHONUNBUFFERED 1
 # ensures numpy and other C extensions build properly.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential gcc g++ \
-    libffi-dev libssl-dev libpq-dev \
+    libffi-dev libssl-dev libpq-dev postgresql-client \
     && rm -rf /var/lib/apt/lists/*
 
 # install dependencies

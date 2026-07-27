@@ -37,6 +37,7 @@ services:
       - UPLOADS_DIR=/app/uploads
       - LOG_DIR=/app/logs
       - LOG_LEVEL=INFO
+      - DATABASE_BACKUP_EXTERNAL_DIR=/app/backups
     depends_on:
       - db
       - cache
@@ -46,6 +47,7 @@ services:
     volumes:
       - app_uploads:/app/uploads
       - app_logs:/app/logs
+      - app_backups:/app/backups
   db:
     image: postgres:13
     environment:
@@ -64,5 +66,6 @@ volumes:
   redis_data:
   app_uploads:
   app_logs:
+  app_backups:
 networks:
   quimba_network:  # Shared network for all containers
