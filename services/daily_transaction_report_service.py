@@ -21,7 +21,7 @@ from repos.transaction_repository import TransactionRepository
 
 logger = logging.getLogger(__name__)
 
-DAILY_TRANSACTION_REPORT_TIME = os.getenv("DAILY_TRANSACTION_REPORT_TIME", "00:28")
+DAILY_TRANSACTION_REPORT_TIME = os.getenv("DAILY_TRANSACTION_REPORT_TIME", "20:30")
 DAILY_TRANSACTION_REPORT_TO_EMAIL = (
     os.getenv("DAILY_TRANSACTION_REPORT_TO_EMAIL")
     or os.getenv("RESEND_TO_EMAIL")

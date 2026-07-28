@@ -61067,3 +61067,505 @@ resend.exceptions.RateLimitError: You have reached your daily email sending quot
 2026-07-27 01:13:35,285 - INFO - services.daily_transaction_report_service - Daily transaction report service scheduled for 00:28
 2026-07-27 01:13:35,286 - INFO - services.database_backup_service - Database backup service scheduled for 23:30
 2026-07-27 01:13:35,287 - INFO - uvicorn.error - Application startup complete.
+2026-07-27 16:35:27,203 - INFO - uvicorn.error - Shutting down
+2026-07-27 16:35:27,546 - INFO - uvicorn.error - Waiting for application shutdown.
+2026-07-27 16:35:27,866 - INFO - uvicorn.error - Application shutdown complete.
+2026-07-27 16:35:27,879 - INFO - uvicorn.error - Finished server process [24947]
+2026-07-27 16:35:54,251 - INFO - main - Quimba has started.
+2026-07-27 16:35:54,253 - INFO - uvicorn.error - Started server process [31149]
+2026-07-27 16:35:54,253 - INFO - uvicorn.error - Waiting for application startup.
+2026-07-27 16:35:56,488 - INFO - services.daily_transaction_report_service - Daily transaction report service scheduled for 16:37
+2026-07-27 16:35:56,488 - INFO - services.database_backup_service - Database backup service scheduled for 23:30
+2026-07-27 16:35:56,489 - INFO - uvicorn.error - Application startup complete.
+2026-07-27 16:37:00,478 - INFO - messaging.resend - log_time=2026-07-27T15:37:00.478464+00:00 log_type=INFO status=Success channel=Email transaction_id=daily-report-2026-07-27 message=Resend email sent: {'id': 'cd3d8719-268d-41d5-bb49-8927873bb103', 'http_headers': {'Date': 'Mon, 27 Jul 2026 15:37:00 GMT', 'Content-Type': 'application/json', 'Content-Length': '45', 'Connection': 'keep-alive', 'ratelimit-limit': '10', 'ratelimit-policy': '10;w=1', 'ratelimit-remaining': '9', 'ratelimit-reset': '1', 'x-resend-daily-quota': '0', 'x-resend-monthly-quota': '498', 'cf-cache-status': 'DYNAMIC', 'Server': 'cloudflare', 'CF-RAY': 'a21cb910ea34948e-LHR'}}
+2026-07-27 16:37:00,482 - INFO - services.daily_transaction_report_service - Daily transaction report generated: date=2026-07-27 transactions=0 pdf=reports/daily_transactions/daily_transaction_report_2026-07-27.pdf email_sent=True
+2026-07-27 16:45:20,980 - INFO - uvicorn.error - Shutting down
+2026-07-27 16:45:21,086 - INFO - uvicorn.error - Waiting for application shutdown.
+2026-07-27 16:45:21,097 - INFO - uvicorn.error - Application shutdown complete.
+2026-07-27 16:45:21,098 - INFO - uvicorn.error - Finished server process [31149]
+2026-07-27 16:45:34,425 - INFO - main - Quimba has started.
+2026-07-27 16:45:34,427 - INFO - uvicorn.error - Started server process [31538]
+2026-07-27 16:45:34,427 - INFO - uvicorn.error - Waiting for application startup.
+2026-07-27 16:45:35,595 - INFO - services.daily_transaction_report_service - Daily transaction report service scheduled for 20:30
+2026-07-27 16:45:35,595 - INFO - services.database_backup_service - Database backup service scheduled for 23:30
+2026-07-27 16:45:35,595 - INFO - uvicorn.error - Application startup complete.
+2026-07-27 17:45:36,002 - ERROR - services.notification_service - Failed to generate user notifications
+Traceback (most recent call last):
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 1963, in _exec_single_context
+    self.dialect.do_execute(
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/default.py", line 943, in do_execute
+    cursor.execute(statement, parameters)
+psycopg2.OperationalError: server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/notification_service.py", line 367, in generate_user_notifications
+    return UserNotificationService(db).generate_notifications()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/notification_service.py", line 43, in generate_notifications
+    notifications = list(self._build_notifications())
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/notification_service.py", line 74, in _build_notifications
+    processing_lab_queue = self._processing_lab_queue_items()
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/notification_service.py", line 190, in _processing_lab_queue_items
+    .all()
+     ^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/query.py", line 2704, in all
+    return self._iter().all()  # type: ignore
+           ^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/query.py", line 2857, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+                                                  ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/session.py", line 2365, in execute
+    return self._execute_internal(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/session.py", line 2251, in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/context.py", line 306, in orm_execute_statement
+    result = conn.execute(
+             ^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 1415, in execute
+    return meth(
+           ^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/sql/elements.py", line 523, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 1637, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 1842, in _execute_context
+    return self._exec_single_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 1982, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 2351, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 1963, in _exec_single_context
+    self.dialect.do_execute(
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/default.py", line 943, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
+[SQL: SELECT person.first_name AS person_first_name, person.last_name AS person_last_name, transaction.id AS transaction_id, transaction.transaction_date AS transaction_transaction_date, lab_service_queue.id AS queue_id, lab_collected_sample.id AS sample_id, lab_sample_result.id AS result_id 
+FROM lab_service_queue JOIN service_booking_detail ON lab_service_queue.booking_id = service_booking_detail.id JOIN service_booking ON service_booking_detail.booking_id = service_booking.id JOIN client ON service_booking.client_id = client.id JOIN person ON client.person_id = person.id JOIN transaction ON service_booking.transaction_id = transaction.id LEFT OUTER JOIN lab_collected_sample ON lab_collected_sample.queue_id = lab_service_queue.id LEFT OUTER JOIN lab_sample_result ON lab_sample_result.queue_id = lab_service_queue.id 
+WHERE lab_service_queue.status = %(status_1)s]
+[parameters: {'status_1': 'Processing'}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+2026-07-27 21:16:24,877 - ERROR - services.notification_service - Failed to generate user notifications
+Traceback (most recent call last):
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 145, in __init__
+    self._dbapi_connection = engine.raw_connection()
+                             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 3297, in raw_connection
+    return self.pool.connect()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 449, in connect
+    return _ConnectionFairy._checkout(self)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 1264, in _checkout
+    fairy = _ConnectionRecord.checkout(pool)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 718, in checkout
+    with util.safe_reraise():
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/util/langhelpers.py", line 224, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 716, in checkout
+    dbapi_connection = rec.get_connection()
+                       ^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 838, in get_connection
+    self.__connect()
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 901, in __connect
+    with util.safe_reraise():
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/util/langhelpers.py", line 224, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 897, in __connect
+    self.dbapi_connection = connection = pool._invoke_creator(self)
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/create.py", line 646, in connect
+    return dialect.connect(*cargs, **cparams)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/default.py", line 625, in connect
+    return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/psycopg2/__init__.py", line 122, in connect
+    conn = _connect(dsn, connection_factory=connection_factory, **kwasync)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+psycopg2.OperationalError: connection to server at "localhost" (::1), port 5432 failed: server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/notification_service.py", line 367, in generate_user_notifications
+    return UserNotificationService(db).generate_notifications()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/notification_service.py", line 43, in generate_notifications
+    notifications = list(self._build_notifications())
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/notification_service.py", line 74, in _build_notifications
+    processing_lab_queue = self._processing_lab_queue_items()
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/notification_service.py", line 190, in _processing_lab_queue_items
+    .all()
+     ^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/query.py", line 2704, in all
+    return self._iter().all()  # type: ignore
+           ^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/query.py", line 2857, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+                                                  ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/session.py", line 2365, in execute
+    return self._execute_internal(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/session.py", line 2241, in _execute_internal
+    conn = self._connection_for_bind(bind)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/session.py", line 2110, in _connection_for_bind
+    return trans._connection_for_bind(engine, execution_options)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<string>", line 2, in _connection_for_bind
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/state_changes.py", line 139, in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/session.py", line 1189, in _connection_for_bind
+    conn = bind.connect()
+           ^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 3273, in connect
+    return self._connection_cls(self)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 147, in __init__
+    Connection._handle_dbapi_exception_noconnection(
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 2436, in _handle_dbapi_exception_noconnection
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 145, in __init__
+    self._dbapi_connection = engine.raw_connection()
+                             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 3297, in raw_connection
+    return self.pool.connect()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 449, in connect
+    return _ConnectionFairy._checkout(self)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 1264, in _checkout
+    fairy = _ConnectionRecord.checkout(pool)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 718, in checkout
+    with util.safe_reraise():
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/util/langhelpers.py", line 224, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 716, in checkout
+    dbapi_connection = rec.get_connection()
+                       ^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 838, in get_connection
+    self.__connect()
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 901, in __connect
+    with util.safe_reraise():
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/util/langhelpers.py", line 224, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 897, in __connect
+    self.dbapi_connection = connection = pool._invoke_creator(self)
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/create.py", line 646, in connect
+    return dialect.connect(*cargs, **cparams)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/default.py", line 625, in connect
+    return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/psycopg2/__init__.py", line 122, in connect
+    conn = _connect(dsn, connection_factory=connection_factory, **kwasync)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) connection to server at "localhost" (::1), port 5432 failed: server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+2026-07-27 21:16:24,939 - INFO - services.daily_transaction_report_service - Daily transaction report already sent for 2026-07-27
+2026-07-28 00:11:26,359 - ERROR - services.notification_service - Failed to generate user notifications
+Traceback (most recent call last):
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 145, in __init__
+    self._dbapi_connection = engine.raw_connection()
+                             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 3297, in raw_connection
+    return self.pool.connect()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 449, in connect
+    return _ConnectionFairy._checkout(self)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 1264, in _checkout
+    fairy = _ConnectionRecord.checkout(pool)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 718, in checkout
+    with util.safe_reraise():
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/util/langhelpers.py", line 224, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 716, in checkout
+    dbapi_connection = rec.get_connection()
+                       ^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 838, in get_connection
+    self.__connect()
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 901, in __connect
+    with util.safe_reraise():
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/util/langhelpers.py", line 224, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 897, in __connect
+    self.dbapi_connection = connection = pool._invoke_creator(self)
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/create.py", line 646, in connect
+    return dialect.connect(*cargs, **cparams)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/default.py", line 625, in connect
+    return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/psycopg2/__init__.py", line 122, in connect
+    conn = _connect(dsn, connection_factory=connection_factory, **kwasync)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+psycopg2.OperationalError: connection to server at "localhost" (::1), port 5432 failed: server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/notification_service.py", line 367, in generate_user_notifications
+    return UserNotificationService(db).generate_notifications()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/notification_service.py", line 43, in generate_notifications
+    notifications = list(self._build_notifications())
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/notification_service.py", line 74, in _build_notifications
+    processing_lab_queue = self._processing_lab_queue_items()
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/notification_service.py", line 190, in _processing_lab_queue_items
+    .all()
+     ^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/query.py", line 2704, in all
+    return self._iter().all()  # type: ignore
+           ^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/query.py", line 2857, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+                                                  ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/session.py", line 2365, in execute
+    return self._execute_internal(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/session.py", line 2241, in _execute_internal
+    conn = self._connection_for_bind(bind)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/session.py", line 2110, in _connection_for_bind
+    return trans._connection_for_bind(engine, execution_options)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<string>", line 2, in _connection_for_bind
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/state_changes.py", line 139, in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/session.py", line 1189, in _connection_for_bind
+    conn = bind.connect()
+           ^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 3273, in connect
+    return self._connection_cls(self)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 147, in __init__
+    Connection._handle_dbapi_exception_noconnection(
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 2436, in _handle_dbapi_exception_noconnection
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 145, in __init__
+    self._dbapi_connection = engine.raw_connection()
+                             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 3297, in raw_connection
+    return self.pool.connect()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 449, in connect
+    return _ConnectionFairy._checkout(self)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 1264, in _checkout
+    fairy = _ConnectionRecord.checkout(pool)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 718, in checkout
+    with util.safe_reraise():
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/util/langhelpers.py", line 224, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 716, in checkout
+    dbapi_connection = rec.get_connection()
+                       ^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 838, in get_connection
+    self.__connect()
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 901, in __connect
+    with util.safe_reraise():
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/util/langhelpers.py", line 224, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 897, in __connect
+    self.dbapi_connection = connection = pool._invoke_creator(self)
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/create.py", line 646, in connect
+    return dialect.connect(*cargs, **cparams)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/default.py", line 625, in connect
+    return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/psycopg2/__init__.py", line 122, in connect
+    conn = _connect(dsn, connection_factory=connection_factory, **kwasync)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) connection to server at "localhost" (::1), port 5432 failed: server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+2026-07-28 00:11:39,399 - ERROR - services.database_backup_service - Database backup service failed
+Traceback (most recent call last):
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/database_backup_service.py", line 145, in run_database_backup_service
+    result = await asyncio.to_thread(create_database_backup_once, backup_date)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/asyncio/threads.py", line 25, in to_thread
+    return await loop.run_in_executor(None, func_call)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/concurrent/futures/thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/database_backup_service.py", line 125, in create_database_backup_once
+    result = create_database_backup(backup_date)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/database_backup_service.py", line 72, in create_database_backup
+    _ensure_pg_dump_available()
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/database_backup_service.py", line 68, in _ensure_pg_dump_available
+    raise RuntimeError("pg_dump is not installed or not available on PATH")
+RuntimeError: pg_dump is not installed or not available on PATH
+2026-07-28 01:19:01,277 - ERROR - services.notification_service - Failed to generate user notifications
+Traceback (most recent call last):
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 145, in __init__
+    self._dbapi_connection = engine.raw_connection()
+                             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 3297, in raw_connection
+    return self.pool.connect()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 449, in connect
+    return _ConnectionFairy._checkout(self)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 1264, in _checkout
+    fairy = _ConnectionRecord.checkout(pool)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 718, in checkout
+    with util.safe_reraise():
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/util/langhelpers.py", line 224, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 716, in checkout
+    dbapi_connection = rec.get_connection()
+                       ^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 838, in get_connection
+    self.__connect()
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 901, in __connect
+    with util.safe_reraise():
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/util/langhelpers.py", line 224, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 897, in __connect
+    self.dbapi_connection = connection = pool._invoke_creator(self)
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/create.py", line 646, in connect
+    return dialect.connect(*cargs, **cparams)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/default.py", line 625, in connect
+    return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/psycopg2/__init__.py", line 122, in connect
+    conn = _connect(dsn, connection_factory=connection_factory, **kwasync)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+psycopg2.OperationalError: connection to server at "localhost" (::1), port 5432 failed: server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/notification_service.py", line 367, in generate_user_notifications
+    return UserNotificationService(db).generate_notifications()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/notification_service.py", line 43, in generate_notifications
+    notifications = list(self._build_notifications())
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/notification_service.py", line 74, in _build_notifications
+    processing_lab_queue = self._processing_lab_queue_items()
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/notification_service.py", line 190, in _processing_lab_queue_items
+    .all()
+     ^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/query.py", line 2704, in all
+    return self._iter().all()  # type: ignore
+           ^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/query.py", line 2857, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+                                                  ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/session.py", line 2365, in execute
+    return self._execute_internal(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/session.py", line 2241, in _execute_internal
+    conn = self._connection_for_bind(bind)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/session.py", line 2110, in _connection_for_bind
+    return trans._connection_for_bind(engine, execution_options)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<string>", line 2, in _connection_for_bind
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/state_changes.py", line 139, in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/session.py", line 1189, in _connection_for_bind
+    conn = bind.connect()
+           ^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 3273, in connect
+    return self._connection_cls(self)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 147, in __init__
+    Connection._handle_dbapi_exception_noconnection(
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 2436, in _handle_dbapi_exception_noconnection
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 145, in __init__
+    self._dbapi_connection = engine.raw_connection()
+                             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 3297, in raw_connection
+    return self.pool.connect()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 449, in connect
+    return _ConnectionFairy._checkout(self)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 1264, in _checkout
+    fairy = _ConnectionRecord.checkout(pool)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 718, in checkout
+    with util.safe_reraise():
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/util/langhelpers.py", line 224, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 716, in checkout
+    dbapi_connection = rec.get_connection()
+                       ^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 838, in get_connection
+    self.__connect()
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 901, in __connect
+    with util.safe_reraise():
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/util/langhelpers.py", line 224, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 897, in __connect
+    self.dbapi_connection = connection = pool._invoke_creator(self)
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/create.py", line 646, in connect
+    return dialect.connect(*cargs, **cparams)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/default.py", line 625, in connect
+    return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/psycopg2/__init__.py", line 122, in connect
+    conn = _connect(dsn, connection_factory=connection_factory, **kwasync)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) connection to server at "localhost" (::1), port 5432 failed: server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
