@@ -38,6 +38,10 @@ services:
       - LOG_DIR=/app/logs
       - LOG_LEVEL=INFO
       - DATABASE_BACKUP_EXTERNAL_DIR=/app/backups
+      - RESEND_API_KEY=${RESEND_API_KEY:?RESEND_API_KEY is required}
+      - RESEND_FROM_EMAIL=${RESEND_FROM_EMAIL:-onboarding@resend.dev}
+      - RESEND_TO_EMAIL=${RESEND_TO_EMAIL:-}
+      - SEND_STARTUP_EMAIL=${SEND_STARTUP_EMAIL:-false}
     depends_on:
       - db
       - cache

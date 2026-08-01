@@ -1,0 +1,16 @@
+.git
+.idea
+.env
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+venv/
+.venv/
+logs/
+reports/
+backups/
+uploads/
+Quimba.db
+app.log

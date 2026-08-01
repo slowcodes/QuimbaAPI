@@ -8,7 +8,7 @@ os.environ.setdefault("DATABASE_URL", "postgresql://user:pass@localhost:5432/tes
 from db import Base
 from dtos.lab import DynamicParameterBaseDTO, LabResultByQueueDTO
 from models.lab.lab import DynamicParameter, Experiment, ExperimentParameter, ExperimentResultReading, LabServicesQueue, \
-    ParameterType, SampleResult
+    LabVerifiedResult, ParameterType, ResultStatus, SampleResult
 from repos.lab.queue_repository import QueueRepository
 from repos.lab.result_repository import ResultRepository
 
@@ -201,3 +201,65 @@ def test_sample_results_include_dynamic_parameters_in_experiment_readings():
     assert len(dto.experiment_readings[0].dynamic_parameters) == 1
     assert dto.experiment_readings[0].dynamic_parameters[0].parameter == "Drug"
     assert dto.experiment_readings[0].dynamic_parameters[0].parameter_value == "Ampicillin"
+
+
+def test_not_verified_sample_results_return_zero_total_verified():
+    session = create_session()
+    repo = ResultRepository(session)
+    unverified_queue = LabServicesQueue(lab_service_id=1, booking_id=1)
+    verified_queue = LabServicesQueue(lab_service_id=1, booking_id=2)
+    session.add_all([unverified_queue, verified_queue])
+    session.flush()
+
+    unverified_result = SampleResult(queue_id=unverified_queue.id, created_by=1, comment="Pending")
+    verified_result = SampleResult(queue_id=verified_queue.id, created_by=1, comment="Done")
+    session.add_all([unverified_result, verified_result])
+    session.flush()
+    session.add(
+        LabVerifiedResult(
+            result_id=verified_result.id,
+            verified_by=1,
+            status=ResultStatus.Approved,
+        )
+    )
+    session.commit()
+
+    response = repo.get_all_sample_results(
+        limit=15,
+        skip=0,
+        dateFilter={"start_date": None, "last_date": None, "status": "Not Verified"},
+    )
+
+    assert response["total"] == 1
+    assert response["total_verified"] == 0
+    assert response["data"][0].id == unverified_result.id
+
+
+def test_sample_result_totals_count_distinct_verified_results():
+    session = create_session()
+    repo = ResultRepository(session)
+    queue = LabServicesQueue(lab_service_id=1, booking_id=1)
+    session.add(queue)
+    session.flush()
+
+    result = SampleResult(queue_id=queue.id, created_by=1, comment="Done")
+    session.add(result)
+    session.flush()
+    session.add_all([
+        LabVerifiedResult(
+            result_id=result.id,
+            verified_by=1,
+            status=ResultStatus.Approved,
+        ),
+        LabVerifiedResult(
+            result_id=result.id,
+            verified_by=2,
+            status=ResultStatus.Approved,
+        ),
+    ])
+    session.commit()
+
+    response = repo.get_all_sample_results(limit=15, skip=0)
+
+    assert response["total"] == 1
+    assert response["total_verified"] == 1

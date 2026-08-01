@@ -7,3 +7,4 @@ parameters.json
 __pycache__/
 .env
 app.log
+/reports

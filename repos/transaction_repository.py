@@ -189,8 +189,8 @@ class TransactionRepository:
             if referral_id is not None:
                 query = query.filter(ReferredTransaction.referral_id == referral_id)
 
-        start_date, last_date = self._datetime_range_from_filter(date_filter)
-        query = self._apply_datetime_filter(query, Transaction.transaction_time, start_date, last_date)
+        start_date, last_date = self._date_range_from_filter(date_filter)
+        query = self._apply_date_filter(query, Transaction.transaction_date, start_date, last_date)
 
         joined_service_booking = False
         if client_id != 0:

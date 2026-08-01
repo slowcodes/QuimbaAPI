@@ -30,7 +30,7 @@ class Transaction(Base, SoftDeleteMixin):
 
     id = Column(BIGINT, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id", ondelete="cascade"))
-    transaction_date = Column(Date, default=datetime.date.today())
+    transaction_date = Column(Date, default=datetime.date.today)
     transaction_time = Column(DateTime, default=datetime.datetime.utcnow)
     discount = Column(Float)  # float is recommended against double
     transaction_status = Column(SqlEnum(TransactionType), default=TransactionType.Open)
@@ -60,7 +60,7 @@ class Payments(Base, SoftDeleteMixin):
     __tablename__ = "payment"
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id", ondelete="cascade"))
-    payment_date = Column(Date, default=datetime.date.today())
+    payment_date = Column(Date, default=datetime.date.today)
     payment_time = Column(DateTime, default=datetime.datetime.utcnow)
     amount = Column(Float)
     transaction_id = Column(BIGINT, ForeignKey("transaction.id", ondelete="cascade"))
@@ -97,7 +97,7 @@ class ReferredTransactionSettlement(Base, SoftDeleteMixin):
     created_for = Column(Integer, ForeignKey("client_referral.id", ondelete="cascade"
                                              ))  # A client may have been referred multiple times by different refferals
     commission = Column(Float)
-    created_at = Column(Date, default=datetime.date.today())
+    created_at = Column(Date, default=datetime.date.today)
     created_by = Column(Integer, ForeignKey("users.id", ondelete="cascade"))
 
     user = relationship("User")

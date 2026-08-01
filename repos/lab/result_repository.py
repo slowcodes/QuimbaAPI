@@ -117,8 +117,6 @@ class ResultRepository:
             .joinedload(ExperimentResultReading.parameter)
             .joinedload(ExperimentParameter.lab_experiment),
         )
-        joined_queue = False
-        joined_lab_service = False
         status_value = None
         start_date = None
         last_date = None
@@ -130,65 +128,95 @@ class ResultRepository:
                 status_value = dateFilter.get("status")
                 start_date = dateFilter.get("start_date")
                 last_date = dateFilter.get("last_date")
-
-        if lab_id != 0:
-            base_query = base_query.join(LabServicesQueue, LabServicesQueue.id == SampleResult.queue_id) \
-                .join(LabService, LabService.id == LabServicesQueue.lab_service_id).filter(LabService.lab_id == lab_id)
-            joined_queue = True
-            joined_lab_service = True
-
+        status_filter = None
+        status_member = None
         if status_value:
             if isinstance(status_value, ResultStatus):
                 normalized_status = status_value.value.lower()
             else:
                 normalized_status = str(status_value).strip().lower()
             if normalized_status in {"not verified", "not_verified", "not-verified", "unverified"}:
-                base_query = base_query.outerjoin(
-                    LabVerifiedResult, LabVerifiedResult.result_id == SampleResult.id
-                ).filter(LabVerifiedResult.id.is_(None))
+                status_filter = "not_verified"
             else:
-                status_member = None
                 for member in ResultStatus:
                     if normalized_status in {member.name.lower(), member.value.lower()}:
                         status_member = member
                         break
                 if status_member is not None:
-                    base_query = base_query.join(
+                    status_filter = "verified_status"
+
+        def apply_sample_result_filters(query, include_status_filter: bool):
+            local_joined_queue = False
+            local_joined_lab_service = False
+
+            if lab_id != 0:
+                query = query.join(LabServicesQueue, LabServicesQueue.id == SampleResult.queue_id) \
+                    .join(LabService, LabService.id == LabServicesQueue.lab_service_id) \
+                    .filter(LabService.lab_id == lab_id)
+                local_joined_queue = True
+                local_joined_lab_service = True
+
+            if include_status_filter:
+                if status_filter == "not_verified":
+                    query = query.outerjoin(
+                        LabVerifiedResult, LabVerifiedResult.result_id == SampleResult.id
+                    ).filter(LabVerifiedResult.id.is_(None))
+                elif status_filter == "verified_status":
+                    query = query.join(
                         LabVerifiedResult, LabVerifiedResult.result_id == SampleResult.id
                     ).filter(LabVerifiedResult.status == status_member)
 
-        if search_keyword or client_id:
-            if not joined_queue:
-                base_query = base_query.join(LabServicesQueue, LabServicesQueue.id == SampleResult.queue_id)
-                joined_queue = True
-            if not joined_lab_service:
-                base_query = base_query.join(LabService, LabService.id == LabServicesQueue.lab_service_id)
-                joined_lab_service = True
-            base_query = base_query.join(ServiceBookingDetail, ServiceBookingDetail.id == LabServicesQueue.booking_id) \
-                .join(ServiceBooking, ServiceBooking.id == ServiceBookingDetail.booking_id) \
-                .join(Client, Client.id == ServiceBooking.client_id)
+            if search_keyword or client_id:
+                if not local_joined_queue:
+                    query = query.join(LabServicesQueue, LabServicesQueue.id == SampleResult.queue_id)
+                    local_joined_queue = True
+                if not local_joined_lab_service:
+                    query = query.join(LabService, LabService.id == LabServicesQueue.lab_service_id)
+                    local_joined_lab_service = True
+                query = query.join(ServiceBookingDetail, ServiceBookingDetail.id == LabServicesQueue.booking_id) \
+                    .join(ServiceBooking, ServiceBooking.id == ServiceBookingDetail.booking_id) \
+                    .join(Client, Client.id == ServiceBooking.client_id)
 
-            if client_id:
-                base_query = base_query.filter(ServiceBooking.client_id == client_id)
+                if client_id:
+                    query = query.filter(ServiceBooking.client_id == client_id)
 
-            if search_keyword:
-                base_query = base_query.join(Person, Person.id == Client.person_id) \
-                    .filter(Person.first_name.ilike(f'%{search_keyword}%') |
-                            Person.last_name.ilike(f'%{search_keyword}%') |
-                            LabService.lab_service_name.ilike(f'%{search_keyword}%'))
+                if search_keyword:
+                    query = query.join(Person, Person.id == Client.person_id) \
+                        .filter(Person.first_name.ilike(f'%{search_keyword}%') |
+                                Person.last_name.ilike(f'%{search_keyword}%') |
+                                LabService.lab_service_name.ilike(f'%{search_keyword}%'))
 
-        if start_date:
-            base_query = base_query.filter(SampleResult.created_at >= start_date)
-        if last_date:
-            base_query = base_query.filter(SampleResult.created_at <= last_date)
+            if start_date:
+                query = query.filter(SampleResult.created_at >= start_date)
+            if last_date:
+                query = query.filter(SampleResult.created_at <= last_date)
 
-        total = base_query.count()
+            return query
+
+        base_query = apply_sample_result_filters(base_query, include_status_filter=True)
+        total_query = apply_sample_result_filters(
+            self.db_session.query(SampleResult.id),
+            include_status_filter=True,
+        )
+        total = total_query.with_entities(func.count(func.distinct(SampleResult.id))).scalar()
+        if status_filter == "not_verified":
+            total_verified = 0
+        elif status_filter == "verified_status":
+            total_verified = total
+        else:
+            total_verified_query = apply_sample_result_filters(
+                self.db_session.query(SampleResult.id),
+                include_status_filter=False,
+            ).join(LabVerifiedResult, LabVerifiedResult.result_id == SampleResult.id)
+            total_verified = total_verified_query.with_entities(
+                func.count(func.distinct(SampleResult.id))
+            ).scalar()
         res = base_query.order_by(SampleResult.id.desc()).limit(limit).offset(skip).all()
 
         return {
             'data': [SampleResultDTO.from_orm(record) for record in res],
             'total': total,
-            'total_verified': base_query.join(LabVerifiedResult, LabVerifiedResult.result_id == SampleResult.id).count(),
+            'total_verified': total_verified,
             # 'total_not_verified': base_query.outerjoin(LabVerifiedResult, LabVerifiedResult.result
         }
 

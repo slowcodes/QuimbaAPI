@@ -81,6 +81,7 @@ docker compose up
 ```
 
 The API container already has `DATABASE_URL` configured to talk to the `db` service.
+Resend email settings are read from the local `.env` file by Docker Compose and passed into the API container at runtime. The `.env` file is intentionally excluded from Docker images by `.dockerignore`, so production hosts must have their own `.env` file or equivalent environment variables before starting Compose.
 
 Uploaded files are served by the API on both `/uploads/...` and `/api/uploads/...`.
 When running with Docker Compose, the API stores uploads in `/app/uploads`, backed by the `app_uploads` named volume so files remain available across container restarts.
