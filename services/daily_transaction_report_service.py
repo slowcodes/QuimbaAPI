@@ -9,13 +9,10 @@ from pathlib import Path
 from textwrap import wrap
 from typing import Any, Iterable, Optional
 
-from sqlalchemy.orm import joinedload
-
 from db import SessionLocal
 from messaging.resend import send_mail
 from models.logs import Channel
-from models.services.services import BookingType, ServiceBooking
-from models.transaction import PaymentMethod, Transaction
+from models.transaction import PaymentMethod
 from repos.payment_repository import PaymentRepository
 from repos.transaction_repository import TransactionRepository
 
@@ -192,20 +189,11 @@ class DailyTransactionReportService:
             email_sent=email_sent,
         )
 
-    def _daily_transaction_rows(self, report_date: date) -> list[Transaction]:
-        return (
-            self.db.query(Transaction)
-            .filter(Transaction.transaction_date == report_date)
-            .options(
-                joinedload(Transaction.user),
-                joinedload(Transaction.payment),
-                joinedload(Transaction.sales_services).joinedload(ServiceBooking.client),
-            )
-            .order_by(Transaction.transaction_time.asc(), Transaction.id.asc())
-            .all()
-        )
+    def _daily_transaction_rows(self, report_date: date) -> list[dict[str, Any]]:
+        result = self.transaction_repository.get_daily_transactions(report_date)
+        return result.get("data") or []
 
-    def _build_report(self, rows: list[Transaction], report_date: date) -> dict[str, Any]:
+    def _build_report(self, rows: list[dict[str, Any]], report_date: date) -> dict[str, Any]:
         details = []
         summary = {
             "total_revenue": 0.0,
@@ -215,9 +203,9 @@ class DailyTransactionReportService:
             "balance": 0.0,
         }
 
-        for row in rows:
-            transaction = self.transaction_repository.get_list(row, BookingType.Aggregate)
-            totals = self.payment_repository.computeTransactionTotal(row.id) or {}
+        for transaction in rows:
+            transaction_id = transaction.get("id")
+            totals = self.payment_repository.computeTransactionTotal(transaction_id) or {}
             payments = transaction.get("payment") or []
             total = float(totals.get("total") or 0)
             paid = float(totals.get("totalPaid") or 0)
@@ -237,7 +225,7 @@ class DailyTransactionReportService:
 
             details.append(
                 {
-                    "transaction_id": row.id,
+                    "transaction_id": transaction_id,
                     "transaction_date": self._format_date(transaction.get("transaction_date")),
                     "client": self._client_name(transaction),
                     "agent": self._agent_name(transaction),

@@ -234,6 +234,35 @@ class TransactionRepository:
             "total": total
         }
 
+    def get_daily_transactions(self, report_date: date):
+        query = (
+            self.db_session.query(Transaction)
+            .filter(Transaction.transaction_date == report_date)
+            .options(
+                joinedload(Transaction.user),
+                joinedload(Transaction.payment),
+                joinedload(Transaction.sales_services)
+                .joinedload(ServiceBooking.booking_detail)
+                .joinedload(ServiceBookingDetail.price_code_rel),
+                joinedload(Transaction.sales_services)
+                .joinedload(ServiceBooking.booking_detail)
+                .joinedload(ServiceBookingDetail.lab_service_queue),
+                joinedload(Transaction.sales_services)
+                .joinedload(ServiceBooking.booking_detail)
+                .joinedload(ServiceBookingDetail.consultation_queue),
+                joinedload(Transaction.sales_services)
+                .joinedload(ServiceBooking.business_sales)
+                .joinedload(BusinessSales.dispensed_prescriptions),
+            )
+            .order_by(Transaction.transaction_time.asc(), Transaction.id.asc())
+        )
+        results = query.all()
+
+        return {
+            "data": [self.get_list(datum, BookingType.Aggregate) for datum in results],
+            "total": len(results),
+        }
+
     def get_all_lab(
         self,
         date_filter: Optional[DateFilterDTO] = None,

@@ -97,3 +97,21 @@ def test_daily_report_pdf_uses_formatted_layout(monkeypatch):
     assert b"Transactions" in pdf_content
     assert b"Ada Lovelace" in pdf_content
     assert b"32.00 390.00 778.00 23.00 re" in pdf_content
+
+
+def test_daily_report_rows_are_loaded_from_transaction_repository(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///:memory:")
+    report_service = importlib.import_module("services.daily_transaction_report_service")
+    service = report_service.DailyTransactionReportService.__new__(report_service.DailyTransactionReportService)
+    report_date = date(2026, 7, 25)
+    calls = []
+
+    class FakeTransactionRepository:
+        def get_daily_transactions(self, value):
+            calls.append(value)
+            return {"data": [{"id": 123}], "total": 1}
+
+    service.transaction_repository = FakeTransactionRepository()
+
+    assert service._daily_transaction_rows(report_date) == [{"id": 123}]
+    assert calls == [report_date]
