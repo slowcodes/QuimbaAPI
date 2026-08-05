@@ -77,6 +77,7 @@ def test_daily_report_pdf_uses_formatted_layout(monkeypatch):
                 {
                     "transaction_id": 123,
                     "transaction_date": "2026-07-24",
+                    "transaction_time": "14:35",
                     "client": "Ada Lovelace",
                     "agent": "Grace Hopper",
                     "services": "Consultation; Lab service; Pharmacy",
@@ -96,6 +97,7 @@ def test_daily_report_pdf_uses_formatted_layout(monkeypatch):
     assert b"Summary" in pdf_content
     assert b"Transactions" in pdf_content
     assert b"Ada Lovelace" in pdf_content
+    assert b"14:35" in pdf_content
     assert b"32.00 390.00 778.00 23.00 re" in pdf_content
 
 
@@ -115,3 +117,51 @@ def test_daily_report_rows_are_loaded_from_transaction_repository(monkeypatch):
 
     assert service._daily_transaction_rows(report_date) == [{"id": 123}]
     assert calls == [report_date]
+
+
+def test_daily_report_builds_time_and_nested_service_names(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///:memory:")
+    report_service = importlib.import_module("services.daily_transaction_report_service")
+    service = report_service.DailyTransactionReportService.__new__(report_service.DailyTransactionReportService)
+
+    class FakePaymentRepository:
+        def computeTransactionTotal(self, transaction_id):
+            return {"total": 5000, "totalPaid": 5000, "balance": 0}
+
+    service.payment_repository = FakePaymentRepository()
+
+    report = service._build_report(
+        [
+            {
+                "id": 456,
+                "transaction_date": date(2026, 7, 26),
+                "transaction_time": datetime(2026, 7, 26, 9, 45),
+                "transaction_status": "Closed",
+                "payment": [],
+                "user_id": 1,
+                "user": {"username": "agent"},
+                "sales_services": {
+                    "client": {"id": 10},
+                    "consultation_services": [{"service_name": "Consultation - General"}],
+                    "lab_services": [
+                        {
+                            "booking": {
+                                "business_service": {
+                                    "service": {"service_name": "Full Blood Count"}
+                                }
+                            }
+                        }
+                    ],
+                    "dispensary_services": [{"sale": {"product": {"product_name": "Paracetamol"}}}],
+                    "enrollment": [{"service_name": "New Client Enrollment"}],
+                },
+            }
+        ],
+        date(2026, 7, 26),
+    )
+
+    detail = report["details"][0]
+    assert detail["transaction_time"] == "09:45"
+    assert detail["services"] == (
+        "Consultation - General; Full Blood Count; Paracetamol; New Client Enrollment"
+    )

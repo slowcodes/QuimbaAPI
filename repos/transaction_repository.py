@@ -246,13 +246,28 @@ class TransactionRepository:
                 .joinedload(ServiceBookingDetail.price_code_rel),
                 joinedload(Transaction.sales_services)
                 .joinedload(ServiceBooking.booking_detail)
-                .joinedload(ServiceBookingDetail.lab_service_queue),
+                .joinedload(ServiceBookingDetail.lab_service_queue)
+                .joinedload(LabServicesQueue.lab_service),
                 joinedload(Transaction.sales_services)
                 .joinedload(ServiceBooking.booking_detail)
-                .joinedload(ServiceBookingDetail.consultation_queue),
+                .joinedload(ServiceBookingDetail.consultation_queue)
+                .joinedload(ConsultationQueue.specialization),
+                joinedload(Transaction.sales_services)
+                .joinedload(ServiceBooking.booking_detail)
+                .joinedload(ServiceBookingDetail.consultation_queue)
+                .joinedload(ConsultationQueue.schedule)
+                .joinedload(InHours.consultant)
+                .joinedload(Specialist.user)
+                .joinedload(User.person),
                 joinedload(Transaction.sales_services)
                 .joinedload(ServiceBooking.business_sales)
-                .joinedload(BusinessSales.dispensed_prescriptions),
+                .joinedload(BusinessSales.dispensed_prescriptions)
+                .joinedload(DispensedPrescriptionDetail.prescription_detail)
+                .joinedload(PrescriptionDetail.drug)
+                .joinedload(Drug.product),
+                joinedload(Transaction.sales_services)
+                .joinedload(ServiceBooking.business_sales)
+                .joinedload(BusinessSales.product),
             )
             .order_by(Transaction.transaction_time.asc(), Transaction.id.asc())
         )

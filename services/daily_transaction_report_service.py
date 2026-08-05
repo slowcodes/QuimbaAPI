@@ -227,6 +227,7 @@ class DailyTransactionReportService:
                 {
                     "transaction_id": transaction_id,
                     "transaction_date": self._format_date(transaction.get("transaction_date")),
+                    "transaction_time": self._format_time(transaction.get("transaction_time")),
                     "client": self._client_name(transaction),
                     "agent": self._agent_name(transaction),
                     "services": self._service_names(transaction),
@@ -252,11 +253,12 @@ class DailyTransactionReportService:
         generated_at = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M")
         details = report["details"]
         columns = [
-            ("ID", 66),
-            ("Client", 126),
-            ("Agent", 106),
-            ("Status", 76),
-            ("Payments", 172),
+            ("ID", 58),
+            ("Time", 48),
+            ("Client", 118),
+            ("Agent", 96),
+            ("Status", 70),
+            ("Payments", 154),
             ("Total", 78),
             ("Paid", 78),
             ("Balance", 76),
@@ -327,6 +329,7 @@ class DailyTransactionReportService:
             pdf.rect(table_x, y - height + 5, table_width, height, fill=(1, 1, 1), stroke=(0.87, 0.90, 0.91))
             row_values = [
                 detail["transaction_id"],
+                detail["transaction_time"],
                 detail["client"],
                 detail["agent"],
                 detail["status"],
@@ -393,8 +396,8 @@ class DailyTransactionReportService:
             )
         )
 
-    @staticmethod
-    def _service_names(transaction: dict[str, Any]) -> str:
+    @classmethod
+    def _service_names(cls, transaction: dict[str, Any]) -> str:
         services = transaction.get("sales_services") or {}
         names = []
         for key in ("consultation_services", "lab_services", "dispensary_services", "enrollment"):
@@ -404,12 +407,42 @@ class DailyTransactionReportService:
             for item in value:
                 if not isinstance(item, dict):
                     continue
-                name = item.get("service_name") or item.get("product") or item.get("booked_service")
-                if not name and item.get("lab_service"):
-                    name = item["lab_service"].get("lab_service_name")
+                name = cls._service_name(item)
                 if name:
                     names.append(str(name))
         return "; ".join(names) if names else "N/A"
+
+    @classmethod
+    def _service_name(cls, item: dict[str, Any]) -> Optional[str]:
+        for key in ("service_name", "product", "booked_service", "lab_service_name", "product_name"):
+            value = item.get(key)
+            if value:
+                return str(value)
+
+        nested_paths = (
+            ("lab_service", "lab_service_name"),
+            ("booking", "business_service", "service_name"),
+            ("booking", "business_service", "service", "service_name"),
+            ("business_service", "service_name"),
+            ("business_service", "service", "service_name"),
+            ("sale", "product", "product_name"),
+            ("product", "product_name"),
+            ("prescription", "product"),
+        )
+        for path in nested_paths:
+            value = cls._nested_value(item, path)
+            if value:
+                return str(value)
+        return None
+
+    @staticmethod
+    def _nested_value(value: dict[str, Any], path: tuple[str, ...]) -> Any:
+        current: Any = value
+        for key in path:
+            if not isinstance(current, dict):
+                return None
+            current = current.get(key)
+        return current
 
     @classmethod
     def _client_name(cls, transaction: dict[str, Any]) -> str:
@@ -448,6 +481,17 @@ class DailyTransactionReportService:
             return value.date().isoformat()
         if isinstance(value, str) and len(value) >= 10:
             return value[:10]
+        return str(value or "")
+
+    @staticmethod
+    def _format_time(value: Any) -> str:
+        if hasattr(value, "strftime"):
+            return value.strftime("%H:%M")
+        if isinstance(value, str):
+            try:
+                return datetime.fromisoformat(value).strftime("%H:%M")
+            except ValueError:
+                return value[11:16] if len(value) >= 16 else value
         return str(value or "")
 
     @staticmethod
