@@ -85,9 +85,9 @@ class OrganizationPeopleDTO(BaseModel):
 class PersonDTO(BaseModel):
     id: Optional[int] = None
     title: Optional[ProfTitle] = ProfTitle.Mr
-    first_name: str = Field(..., min_length=1, max_length=30)
+    first_name: str = Field(..., min_length=0, max_length=30)
     middle_name: Optional[str] = Field(None, max_length=30)
-    last_name: str = Field(..., min_length=1, max_length=30)
+    last_name: str = Field(..., min_length=0, max_length=30)
     sex: Sex
     title: Optional[ProfTitle] = ProfTitle.Mr
     email: Optional[str] = None

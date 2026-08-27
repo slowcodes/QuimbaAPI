@@ -58,6 +58,74 @@ def test_daily_report_email_uses_resend_to_email_fallback(monkeypatch):
     assert report_service.DAILY_TRANSACTION_REPORT_TO_EMAIL == "reports@example.com"
 
 
+def test_daily_report_email_uses_conf_setting_recipient(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///:memory:")
+    report_service = importlib.import_module("services.daily_transaction_report_service")
+    service = report_service.DailyTransactionReportService.__new__(report_service.DailyTransactionReportService)
+    sent = {}
+
+    class Setting:
+        param_value = "admin@example.com"
+
+    class FakeConfSettingRepository:
+        def get_by_parameter(self, parameter):
+            assert parameter == report_service.DAILY_TRANSACTION_REPORT_TO_EMAIL_PARAMETER
+            return Setting()
+
+    def fake_send_mail(**kwargs):
+        sent.update(kwargs)
+        return True
+
+    service.conf_setting_repository = FakeConfSettingRepository()
+    monkeypatch.setattr(report_service, "send_mail", fake_send_mail)
+
+    assert service._send_email(
+        {
+            "report_date": date(2026, 7, 24),
+            "summary": {
+                "total_revenue": 0,
+                "cash": 0,
+                "pos": 0,
+                "bank_transfer": 0,
+                "balance": 0,
+            },
+        },
+        b"pdf",
+        "report.pdf",
+    )
+    assert sent["to_email"] == "admin@example.com"
+
+
+def test_daily_report_scheduler_uses_conf_setting_time(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///:memory:")
+    report_service = importlib.import_module("services.daily_transaction_report_service")
+    current_time = datetime(2026, 7, 23, 21, 54)
+    sleep_seconds = []
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return current_time
+
+    async def sleep_without_waiting(seconds):
+        sleep_seconds.append(seconds)
+        raise asyncio.CancelledError()
+
+    def setting_value(parameter, default):
+        assert parameter == report_service.DAILY_TRANSACTION_REPORT_TIME_PARAMETER
+        assert default == report_service.DAILY_TRANSACTION_REPORT_TIME
+        return "21:55"
+
+    monkeypatch.setattr(report_service, "_conf_setting_value", setting_value)
+    monkeypatch.setattr(report_service, "datetime", FixedDateTime)
+    monkeypatch.setattr(report_service.asyncio, "sleep", sleep_without_waiting)
+
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(report_service.run_daily_transaction_report_service())
+
+    assert sleep_seconds == [60]
+
+
 def test_daily_report_pdf_uses_formatted_layout(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "sqlite:///:memory:")
     report_service = importlib.import_module("services.daily_transaction_report_service")

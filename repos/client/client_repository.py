@@ -6,6 +6,8 @@ import csv
 from sqlalchemy import String, cast, or_
 from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 from sqlalchemy.orm import Session
+
+from dtos.all import DataResponseDTO
 from dtos.people import ClientDTO, OrganisationDTO, LocalityDTO, OccupationDTO
 from models.auth import AccountStatus, User
 from models.client import Client, Occupation, Lga, State, OrganizationPeople, Organization, Person
@@ -222,9 +224,16 @@ class ClientRepository:
         """
         try:
             # self.insert_data_from_csv()
-            query = self.session.query(*self.col) \
-                .join(Person, Person.id == Client.person_id) \
-                .join(Occupation, Client.occupation_id == Occupation.id)
+            query = (
+                self.session.query(Client)
+                .join(Person, Person.id == Client.person_id)
+                .options(
+                    joinedload(Client.person),
+                    joinedload(Client.occupation),
+                    joinedload(Client.lga).joinedload(Lga.state),
+                    joinedload(Client.privacy_settings),
+                )
+            )
 
             if len(keyword) > 3:
                 query = query.filter(
@@ -235,111 +244,20 @@ class ClientRepository:
                         )
                 )
 
-            query = query.offset(skip).limit(limit).all()
-            data = []
-
-            for rs in query:
-                data.append({
-                    'id': rs.id,
-                    'photo': rs.photo,
-                    'address': rs.address,
-                    'sex': rs.sex,
-                    'enrollment_date': rs.enrollment_date,
-                    'date_of_birth': rs.date_of_birth,
-                    'marital_status': rs.marital_status,  # Use the actual value from the database
-                    'blood_group': rs.blood_group,
-                    'phone': rs.phone,
-                    'email': rs.email,
-                    'first_name': rs.first_name,
-                    'last_name': rs.last_name,
-                    'middle_name': rs.middle_name,
-                    'notifications': self.notification.get_subscriptions_by_client(rs.id, 100, 0),
-                    'privacy_settings': self.privacy_repository.get_by_client(rs.id)
-                })
+            total = query.count()
+            clients = query.offset(skip).limit(limit).all()
 
             return {
-                'data': data,
-                'total': self.get_client_count(keyword)
+                'data': [ClientDTO.from_orm(client) for client in clients],
+                'total': total
             }
 
         except Exception as e:
             logger.error('Error retrieving clients: %s', e)
             raise  # Re-raise the exception after logging
 
-    # def get_all_client(
-    #         self,
-    #         skip: int = 0,
-    #         limit: int = 100,
-    #         keyword: str = ''
-    # ) -> Dict[str, Any]:
-    #     """
-    #     Optimized: Retrieve clients with filtering, pagination, eager loading,
-    #     and bulk notifications fetch.
-    #     """
-    #
-    #     try:
-    #         # Base query with eager loading to prevent lazy-load queries
-    #         query = (
-    #             self.session.query(Client)
-    #             .join(Person, Person.id == Client.person_id)
-    #             .join(Occupation, Client.occupation_id == Occupation.id)
-    #             .options(
-    #                 joinedload(Client.person),
-    #                 joinedload(Client.occupation),
-    #             )
-    #         )
-    #
-    #         # Filtering by keyword
-    #         if keyword and len(keyword) > 1:  # allow shorter searches
-    #             search = f"%{keyword}%"
-    #             query = query.filter(
-    #                 or_(
-    #                     Person.first_name.ilike(search),
-    #                     Person.last_name.ilike(search),
-    #                     Person.phone.ilike(search),
-    #                     func.to_char(Client.date_of_birth, "YYYY-MM-DD").ilike(search),  # better than cast
-    #                 )
-    #             )
-    #
-    #         # Total count (efficiently)
-    #         total = query.with_entities(func.count(Client.id)).scalar()
-    #
-    #         # Apply pagination
-    #         clients: List[Client] = query.offset(skip).limit(limit).all()
-    #
-    #         # Bulk fetch notifications instead of N+1
-    #         client_ids = [c.id for c in clients]
-    #         notif_map = self.notification.get_subscriptions_by_client(client_ids, 100, 0)
-    #
-    #         # Build response
-    #         data = [
-    #             {
-    #                 "id": c.id,
-    #                 "photo": c.photo,
-    #                 "address": c.address,
-    #                 "sex": c.sex,
-    #                 "enrollment_date": c.enrollment_date,
-    #                 "date_of_birth": c.date_of_birth,
-    #                 "marital_status": c.marital_status,
-    #                 "blood_group": c.blood_group,
-    #                 "phone": c.person.phone,
-    #                 "email": c.person.email,
-    #                 "first_name": c.person.first_name,
-    #                 "last_name": c.person.last_name,
-    #                 "middle_name": c.person.middle_name,
-    #                 "notifications": notif_map.get(c.id, []),
-    #             }
-    #             for c in clients
-    #         ]
-    #
-    #         return {"data": data, "total": total}
-    #
-    #     except Exception as e:
-    #         logger.error("Error retrieving clients: %s", e, exc_info=True)
-    #         raise
-
     def get_client_count(self, keyword: str = ''):
-        if keyword:
+        if len(keyword) > 3:
             search = f"%{keyword}%"
             return self.session.query(Client) \
                 .join(Person, Client.person_id == Person.id) \

@@ -13,11 +13,14 @@ from db import SessionLocal
 from messaging.resend import send_mail
 from models.logs import Channel
 from models.transaction import PaymentMethod
+from repos.conf_setting_repository import ConfSettingRepository
 from repos.payment_repository import PaymentRepository
 from repos.transaction_repository import TransactionRepository
 
 logger = logging.getLogger(__name__)
 
+DAILY_TRANSACTION_REPORT_TIME_PARAMETER = "Daily_transaction_report_time"
+DAILY_TRANSACTION_REPORT_TO_EMAIL_PARAMETER = "Daily_transaction_recipient_email"
 DAILY_TRANSACTION_REPORT_TIME = os.getenv("DAILY_TRANSACTION_REPORT_TIME", "20:59")
 DAILY_TRANSACTION_REPORT_TO_EMAIL = (
     os.getenv("DAILY_TRANSACTION_REPORT_TO_EMAIL")
@@ -170,6 +173,7 @@ class DailyTransactionReportService:
         self.db = db
         self.transaction_repository = TransactionRepository(db)
         self.payment_repository = PaymentRepository(db)
+        self.conf_setting_repository = ConfSettingRepository(db)
 
     def generate_and_send(self, report_date: Optional[date] = None, send_email: bool = True) -> DailyTransactionReportResult:
         report_date = report_date or date.today()
@@ -367,9 +371,13 @@ class DailyTransactionReportService:
     def _send_email(self, report: dict[str, Any], pdf_content: bytes, filename: str) -> bool:
         subject = f"Daily transaction report - {report['report_date'].isoformat()}"
         summary = report["summary"]
+        to_email = self._conf_setting_value(
+            DAILY_TRANSACTION_REPORT_TO_EMAIL_PARAMETER,
+            DAILY_TRANSACTION_REPORT_TO_EMAIL,
+        )
         return bool(
             send_mail(
-                to_email=DAILY_TRANSACTION_REPORT_TO_EMAIL,
+                to_email=to_email,
                 subject=subject,
                 html=(
                     f"<p>Please find attached the daily transaction report for "
@@ -514,6 +522,17 @@ class DailyTransactionReportService:
     def _fixed_row(values: list[Any], widths: list[int]) -> str:
         return " ".join(str(value)[:width].ljust(width) for value, width in zip(values, widths))
 
+    def _conf_setting_value(self, parameter: str, default: str) -> str:
+        try:
+            setting = self.conf_setting_repository.get_by_parameter(parameter)
+        except Exception:
+            logger.exception("Failed to load conf_setting parameter=%s", parameter)
+            return default
+
+        if setting and setting.param_value:
+            return setting.param_value
+        return default
+
 
 def send_daily_transaction_report(report_date: Optional[date] = None, send_email: bool = True) -> DailyTransactionReportResult:
     db = SessionLocal()
@@ -570,8 +589,24 @@ def _parse_schedule_time(value: str) -> time:
     return time(hour=int(hour), minute=int(minute))
 
 
+def _conf_setting_value(parameter: str, default: str) -> str:
+    db = SessionLocal()
+    try:
+        setting = ConfSettingRepository(db).get_by_parameter(parameter)
+        if setting and setting.param_value:
+            return setting.param_value
+        return default
+    except Exception:
+        logger.exception("Failed to load conf_setting parameter=%s", parameter)
+        return default
+    finally:
+        db.close()
+
+
 async def run_daily_transaction_report_service() -> None:
-    schedule_time = _parse_schedule_time(DAILY_TRANSACTION_REPORT_TIME)
+    schedule_time = _parse_schedule_time(
+        _conf_setting_value(DAILY_TRANSACTION_REPORT_TIME_PARAMETER, DAILY_TRANSACTION_REPORT_TIME)
+    )
     logger.info("Daily transaction report service scheduled for %s", schedule_time.strftime("%H:%M"))
     while True:
         now = datetime.now().astimezone()
