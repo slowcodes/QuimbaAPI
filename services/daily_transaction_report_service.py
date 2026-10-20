@@ -21,12 +21,8 @@ logger = logging.getLogger(__name__)
 
 DAILY_TRANSACTION_REPORT_TIME_PARAMETER = "Daily_transaction_report_time"
 DAILY_TRANSACTION_REPORT_TO_EMAIL_PARAMETER = "Daily_transaction_recipient_email"
-DAILY_TRANSACTION_REPORT_TIME = os.getenv("DAILY_TRANSACTION_REPORT_TIME", "20:59")
-DAILY_TRANSACTION_REPORT_TO_EMAIL = (
-    os.getenv("DAILY_TRANSACTION_REPORT_TO_EMAIL")
-    or os.getenv("RESEND_TO_EMAIL")
-    or "neomedgroup@gmail.com"
-)
+DEFAULT_DAILY_TRANSACTION_REPORT_TIME = "21:55"
+DEFAULT_DAILY_TRANSACTION_REPORT_TO_EMAIL = "neomedgroup@gmail.com"
 DAILY_TRANSACTION_REPORT_BCC_EMAIL = os.getenv("DAILY_TRANSACTION_REPORT_BCC_EMAIL", "charlesezenna@gmail.com")
 REPORT_OUTPUT_DIR = Path(os.getenv("DAILY_TRANSACTION_REPORT_OUTPUT_DIR", "reports/daily_transactions"))
 
@@ -37,6 +33,8 @@ class DailyTransactionReportResult:
     transaction_count: int
     pdf_path: Path
     email_sent: bool
+    payment_count: int = 0
+    payment_pdf_path: Optional[Path] = None
 
 
 class SimplePDF:
@@ -178,24 +176,39 @@ class DailyTransactionReportService:
     def generate_and_send(self, report_date: Optional[date] = None, send_email: bool = True) -> DailyTransactionReportResult:
         report_date = report_date or date.today()
         rows = self._daily_transaction_rows(report_date)
+        payment_rows = self._daily_payment_rows(report_date)
         report = self._build_report(rows, report_date)
+        payment_report = self._build_payment_report(payment_rows, report_date)
         pdf_content = self._render_pdf(report)
+        payment_pdf_content = self._render_payment_pdf(payment_report)
         pdf_path = self._write_pdf(report_date, pdf_content)
+        payment_pdf_path = self._write_payment_pdf(report_date, payment_pdf_content)
         email_sent = False
 
         if send_email:
-            email_sent = self._send_email(report, pdf_content, pdf_path.name)
+            email_sent = self._send_email(
+                report,
+                pdf_content,
+                pdf_path.name,
+                payment_pdf_content,
+                payment_pdf_path.name,
+            )
 
         return DailyTransactionReportResult(
             report_date=report_date,
             transaction_count=len(rows),
             pdf_path=pdf_path,
             email_sent=email_sent,
+            payment_count=len(payment_rows),
+            payment_pdf_path=payment_pdf_path,
         )
 
     def _daily_transaction_rows(self, report_date: date) -> list[dict[str, Any]]:
         result = self.transaction_repository.get_daily_transactions(report_date)
         return result.get("data") or []
+
+    def _daily_payment_rows(self, report_date: date) -> list[Any]:
+        return self.payment_repository.get_daily_payments(report_date)
 
     def _build_report(self, rows: list[dict[str, Any]], report_date: date) -> dict[str, Any]:
         details = []
@@ -240,6 +253,47 @@ class DailyTransactionReportService:
                     "total": total,
                     "paid": paid,
                     "balance": balance,
+                }
+            )
+
+        return {
+            "report_date": report_date,
+            "summary": summary,
+            "details": details,
+        }
+
+    def _build_payment_report(self, payments: list[Any], report_date: date) -> dict[str, Any]:
+        summary = {
+            "total_amount": 0.0,
+            "cash": 0.0,
+            "pos": 0.0,
+            "bank_transfer": 0.0,
+            "paystack": 0.0,
+        }
+        details = []
+
+        for payment in payments:
+            amount = float(self._object_value(payment, "amount") or 0)
+            method = self._enum_value(self._object_value(payment, "payment_method"))
+            summary["total_amount"] += amount
+            if method == PaymentMethod.Cash.value:
+                summary["cash"] += amount
+            elif method == PaymentMethod.PoS.value:
+                summary["pos"] += amount
+            elif method == PaymentMethod.BankTransfer.value:
+                summary["bank_transfer"] += amount
+            elif method == PaymentMethod.Paystack.value:
+                summary["paystack"] += amount
+
+            details.append(
+                {
+                    "payment_id": self._object_value(payment, "id"),
+                    "transaction_id": self._object_value(payment, "transaction_id"),
+                    "payment_time": self._format_time(self._object_value(payment, "payment_time")),
+                    "client": self._payment_client_name(payment),
+                    "received_by": self._payment_user_name(payment),
+                    "payment_method": method,
+                    "amount": amount,
                 }
             )
 
@@ -368,12 +422,122 @@ class DailyTransactionReportService:
         pdf_path.write_bytes(pdf_content)
         return pdf_path
 
-    def _send_email(self, report: dict[str, Any], pdf_content: bytes, filename: str) -> bool:
+    def _render_payment_pdf(self, report: dict[str, Any]) -> bytes:
+        title = "Daily Payment Summary"
+        pdf = SimplePDF(title)
+        summary = report["summary"]
+        report_date = report["report_date"]
+        generated_at = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M")
+        details = report["details"]
+        columns = [
+            ("Payment ID", 72),
+            ("Time", 48),
+            ("Txn ID", 70),
+            ("Client", 170),
+            ("Received by", 140),
+            ("Method", 98),
+            ("Amount", 100),
+        ]
+        table_x = SimplePDF.MARGIN_X
+        table_width = SimplePDF.PAGE_WIDTH - (SimplePDF.MARGIN_X * 2)
+
+        def draw_header() -> None:
+            pdf.rect(0, 548, SimplePDF.PAGE_WIDTH, 47, fill=(0.06, 0.27, 0.22))
+            pdf.text(32, 574, "Quimba", size=10, font="bold", color=(0.86, 0.94, 0.90))
+            pdf.text(32, 555, title, size=19, font="bold", color=(1, 1, 1))
+            pdf.text(650, 573, "Report date", size=8, color=(0.78, 0.88, 0.84))
+            pdf.text(650, 557, report_date.isoformat(), size=13, font="bold", color=(1, 1, 1))
+            pdf.text(746, 573, "Generated", size=8, color=(0.78, 0.88, 0.84))
+            pdf.text(746, 557, generated_at, size=9, color=(1, 1, 1))
+
+        def draw_footer() -> None:
+            pdf.line(32, 26, 810, 26, color=(0.84, 0.87, 0.88))
+            pdf.text(32, 14, "Daily payment summary", size=7, color=(0.45, 0.50, 0.53))
+            pdf.text(760, 14, f"Page {len(pdf.pages)}", size=7, color=(0.45, 0.50, 0.53))
+
+        def draw_table_header(y: float) -> None:
+            pdf.rect(table_x, y - 20, table_width, 23, fill=(0.93, 0.96, 0.95), stroke=(0.78, 0.84, 0.82))
+            x = table_x
+            for label, width in columns:
+                pdf.text(x + 5, y - 12, label, size=8, font="bold", color=(0.12, 0.22, 0.20))
+                x += width
+
+        def start_page() -> float:
+            draw_footer()
+            pdf.add_page()
+            draw_header()
+            pdf.text(32, 520, "Payments", size=12, font="bold")
+            draw_table_header(498)
+            return 468
+
+        draw_header()
+        pdf.text(32, 520, "Summary", size=12, font="bold")
+        cards = [
+            ("Payments", str(len(details))),
+            ("Total amount", self._money(summary["total_amount"])),
+            ("Cash", self._money(summary["cash"])),
+            ("POS", self._money(summary["pos"])),
+            ("Bank transfer", self._money(summary["bank_transfer"])),
+            ("Paystack", self._money(summary["paystack"])),
+        ]
+        card_width = 120
+        for index, (label, value) in enumerate(cards):
+            x = 32 + index * 130
+            pdf.rect(x, 460, card_width, 45, fill=(0.98, 0.99, 0.98), stroke=(0.82, 0.87, 0.85))
+            pdf.text(x + 8, 489, label, size=7, font="bold", color=(0.42, 0.48, 0.46))
+            pdf.text(x + 8, 471, value, size=12, font="bold", color=(0.08, 0.23, 0.20))
+
+        pdf.text(32, 432, "Payments", size=12, font="bold")
+        draw_table_header(410)
+        y = 380
+
+        for detail in details:
+            if y - 28 < SimplePDF.MARGIN_BOTTOM:
+                y = start_page()
+
+            pdf.rect(table_x, y - 20, table_width, 24, fill=(1, 1, 1), stroke=(0.87, 0.90, 0.91))
+            row_values = [
+                detail["payment_id"],
+                detail["payment_time"],
+                detail["transaction_id"],
+                detail["client"],
+                detail["received_by"],
+                detail["payment_method"],
+                self._money(detail["amount"]),
+            ]
+            x = table_x
+            for (_, width), value in zip(columns, row_values):
+                font = "mono" if width <= 100 else "regular"
+                pdf.text(x + 5, y - 9, self._fit_text(value, width - 10), size=8, font=font)
+                x += width
+            y -= 28
+
+        if not details:
+            pdf.rect(32, 340, table_width, 42, fill=(0.98, 0.99, 0.98), stroke=(0.86, 0.89, 0.90))
+            pdf.text(48, 364, "No payments found for this date.", size=10, color=(0.34, 0.40, 0.42))
+
+        draw_footer()
+        return pdf.to_bytes()
+
+    def _write_payment_pdf(self, report_date: date, pdf_content: bytes) -> Path:
+        REPORT_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+        pdf_path = REPORT_OUTPUT_DIR / f"daily_payment_summary_{report_date.isoformat()}.pdf"
+        pdf_path.write_bytes(pdf_content)
+        return pdf_path
+
+    def _send_email(
+        self,
+        report: dict[str, Any],
+        pdf_content: bytes,
+        filename: str,
+        payment_pdf_content: bytes,
+        payment_filename: str,
+    ) -> bool:
         subject = f"Daily transaction report - {report['report_date'].isoformat()}"
         summary = report["summary"]
         to_email = self._conf_setting_value(
             DAILY_TRANSACTION_REPORT_TO_EMAIL_PARAMETER,
-            DAILY_TRANSACTION_REPORT_TO_EMAIL,
+            DEFAULT_DAILY_TRANSACTION_REPORT_TO_EMAIL,
         )
         return bool(
             send_mail(
@@ -394,6 +558,11 @@ class DailyTransactionReportService:
                     {
                         "filename": filename,
                         "content": base64.b64encode(pdf_content).decode("ascii"),
+                        "content_type": "application/pdf",
+                    },
+                    {
+                        "filename": payment_filename,
+                        "content": base64.b64encode(payment_pdf_content).decode("ascii"),
                         "content_type": "application/pdf",
                     }
                 ],
@@ -522,6 +691,42 @@ class DailyTransactionReportService:
     def _fixed_row(values: list[Any], widths: list[int]) -> str:
         return " ".join(str(value)[:width].ljust(width) for value, width in zip(values, widths))
 
+    @staticmethod
+    def _object_value(value: Any, field: str, default: Any = None) -> Any:
+        if isinstance(value, dict):
+            return value.get(field, default)
+        return getattr(value, field, default)
+
+    @classmethod
+    def _payment_client_name(cls, payment: Any) -> str:
+        transaction = cls._object_value(payment, "transaction") or {}
+        sales_services = cls._object_value(transaction, "sales_services") or {}
+        client = cls._object_value(sales_services, "client") or {}
+        person = cls._object_value(client, "person") or {}
+        return cls._person_name(person) or "N/A"
+
+    @classmethod
+    def _payment_user_name(cls, payment: Any) -> str:
+        user = cls._object_value(payment, "user") or {}
+        if not user:
+            transaction = cls._object_value(payment, "transaction") or {}
+            user = cls._object_value(transaction, "user") or {}
+        person = cls._object_value(user, "person") or {}
+        user_id = cls._object_value(payment, "user_id") or cls._object_value(user, "id")
+        return cls._person_name(person) or cls._object_value(user, "username") or (f"User #{user_id}" if user_id else "N/A")
+
+    @classmethod
+    def _person_name(cls, person: Any) -> str:
+        return " ".join(
+            str(part)
+            for part in [
+                cls._object_value(person, "first_name"),
+                cls._object_value(person, "middle_name"),
+                cls._object_value(person, "last_name"),
+            ]
+            if part
+        ).strip()
+
     def _conf_setting_value(self, parameter: str, default: str) -> str:
         try:
             setting = self.conf_setting_repository.get_by_parameter(parameter)
@@ -604,11 +809,11 @@ def _conf_setting_value(parameter: str, default: str) -> str:
 
 
 async def run_daily_transaction_report_service() -> None:
-    schedule_time = _parse_schedule_time(
-        _conf_setting_value(DAILY_TRANSACTION_REPORT_TIME_PARAMETER, DAILY_TRANSACTION_REPORT_TIME)
-    )
-    logger.info("Daily transaction report service scheduled for %s", schedule_time.strftime("%H:%M"))
     while True:
+        schedule_time = _parse_schedule_time(
+            _conf_setting_value(DAILY_TRANSACTION_REPORT_TIME_PARAMETER, DEFAULT_DAILY_TRANSACTION_REPORT_TIME)
+        )
+        logger.info("Daily transaction report service scheduled for %s", schedule_time.strftime("%H:%M"))
         now = datetime.now().astimezone()
         run_at = _next_run_at(now, schedule_time)
         await asyncio.sleep((run_at - now).total_seconds())

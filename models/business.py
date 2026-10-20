@@ -1,4 +1,6 @@
-from sqlalchemy import Integer, Column, String, Enum, ForeignKey
+from enum import Enum
+
+from sqlalchemy import Integer, Column, String, ForeignKey, Enum as SqlEnum
 from sqlalchemy.orm import relationship
 
 from db import Base
@@ -15,9 +17,24 @@ class Business(Base, SoftDeleteMixin):
     branches = relationship("BusinessBranch", back_populates="business", uselist=True)
 
 
-class BranchType(Enum, String):
+class BranchType(str, Enum):
     HeadOffice = "HeadOffice"
     BranchOffice = "BranchOffice"
+
+
+class AppModules(str, Enum):
+    Accounting = "Accounting"
+    Consultation = "Consultation"
+    Pharmacy = "Pharmacy"
+    Laboratory = "Laboratory"
+    Store = "Store"
+
+
+class TenantModules(Base, SoftDeleteMixin):
+    __tablename__ = "tenant_module"
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    app_module = Column(SqlEnum(AppModules), nullable=False)
+    business_branch_id = Column(Integer, ForeignKey("business_branch.id", ondelete="cascade"), nullable=False)
 
 
 class BusinessBranch(Base, SoftDeleteMixin):

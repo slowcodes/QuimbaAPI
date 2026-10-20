@@ -12,7 +12,8 @@ logger = logging.getLogger(__name__)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-DATABASE_BACKUP_TIME = os.getenv("DATABASE_BACKUP_TIME", "23:30")
+DATABASE_BACKUP_TIME_PARAMETER = "Automatic_database_backup_time"
+DEFAULT_DATABASE_BACKUP_TIME = "21:59"
 DATABASE_BACKUP_EXTERNAL_DIR = Path(os.getenv("DATABASE_BACKUP_EXTERNAL_DIR", "/app/backups"))
 DATABASE_BACKUP_LOCAL_DIR = Path(os.getenv("DATABASE_BACKUP_LOCAL_DIR", str(PROJECT_ROOT / "backups" / "database")))
 DATABASE_BACKUP_PREFIX = os.getenv("DATABASE_BACKUP_PREFIX", "quimba_database")
@@ -54,6 +55,23 @@ def _next_run_at(now: datetime, schedule_time: time) -> datetime:
     if run_at <= now:
         run_at += timedelta(days=1)
     return run_at
+
+
+def _conf_setting_value(parameter: str, default: str) -> str:
+    from db import SessionLocal
+    from repos.conf_setting_repository import ConfSettingRepository
+
+    db = SessionLocal()
+    try:
+        setting = ConfSettingRepository(db).get_by_parameter(parameter)
+        if setting and setting.param_value:
+            return setting.param_value
+        return default
+    except Exception:
+        logger.exception("Failed to load conf_setting parameter=%s", parameter)
+        return default
+    finally:
+        db.close()
 
 
 def _database_url() -> str:
@@ -133,9 +151,11 @@ def create_database_backup_once(backup_date: date) -> Optional[DatabaseBackupRes
 
 
 async def run_database_backup_service() -> None:
-    schedule_time = _parse_schedule_time(DATABASE_BACKUP_TIME)
-    logger.info("Database backup service scheduled for %s", schedule_time.strftime("%H:%M"))
     while True:
+        schedule_time = _parse_schedule_time(
+            _conf_setting_value(DATABASE_BACKUP_TIME_PARAMETER, DEFAULT_DATABASE_BACKUP_TIME)
+        )
+        logger.info("Database backup service scheduled for %s", schedule_time.strftime("%H:%M"))
         now = datetime.now().astimezone()
         run_at = _next_run_at(now, schedule_time)
         await asyncio.sleep((run_at - now).total_seconds())

@@ -9,8 +9,8 @@ from dtos.services import ServiceBookingDTO, ServiceBookingDetailDTO, BusinessSe
 from models.client import Client, Person
 from models.lab.lab import CollectedSamples, LabBundleCollection, LabService, LabServicesQueue, QueueStatus, LabType
 from models.services.services import Bundles, ServiceBooking, ServiceBookingDetail, BookingStatus, \
-    ServiceClinicalExamination, BusinessServices, BookingType
-from models.transaction import Transaction
+    ServiceClinicalExamination, BusinessServices, BookingType, PriceCode
+from models.transaction import Transaction, TransactionType
 from repos.services.price_repository import PriceRepository
 
 
@@ -58,6 +58,32 @@ class ServiceRepository:
         return self.service_booking_to_DTO(db_service_booking)
 
     def create_service_booking_detail(self, service_booking: ServiceBookingDetailDTO) -> ServiceBookingDetailDTO:
+        business_service = service_booking.business_service
+        if business_service is not None and business_service.service_id == 0:
+            source_price_code = business_service.price_code or service_booking.price_code
+            price_details = business_service.pc
+            if price_details is None and source_price_code:
+                price_details = self.price_repository.get_price_code_by_id(source_price_code)
+
+            db_price_code = PriceCode(
+                service_price=price_details.service_price if price_details else 0.0,
+                discount=price_details.discount if price_details else 0.0,
+            )
+            self.session.add(db_price_code)
+            self.session.flush()
+
+            db_business_service = BusinessServices(
+                price_code=db_price_code.id,
+                ext_turn_around_time=business_service.ext_turn_around_time,
+                visibility=business_service.visibility,
+                service_type=business_service.service_type,
+            )
+            self.session.add(db_business_service)
+            # Obtain the generated service_id before creating the booking detail.
+            self.session.flush()
+            service_booking.service_id = db_business_service.service_id
+            service_booking.price_code = db_price_code.id
+
         db_service_booking_details = ServiceBookingDetail(
             service_id=service_booking.service_id,
             price_code=service_booking.price_code,
@@ -66,10 +92,34 @@ class ServiceRepository:
         )
 
         self.session.add(db_service_booking_details)
+        self.session.flush()
+        self._update_booking_and_transaction_status(service_booking.booking_id)
         self.session.commit()
         self.session.refresh(db_service_booking_details)
 
         return self.service_booking_detail_to_DTO(db_service_booking_details)
+
+    def _update_booking_and_transaction_status(self, booking_id: int) -> None:
+        booking = self.session.query(ServiceBooking).filter(ServiceBooking.id == booking_id).first()
+        if booking is None:
+            return
+
+        lab_queues = (
+            self.session.query(LabServicesQueue)
+            .join(ServiceBookingDetail, LabServicesQueue.booking_id == ServiceBookingDetail.id)
+            .filter(ServiceBookingDetail.booking_id == booking_id)
+            .all()
+        )
+        if not lab_queues or all(queue.status == QueueStatus.Processed for queue in lab_queues):
+            booking.booking_status = BookingStatus.Processed
+
+        from repos.payment_repository import PaymentRepository
+
+        transaction = self.session.query(Transaction).filter(Transaction.id == booking.transaction_id).first()
+        if transaction is not None:
+            totals = PaymentRepository(self.session).computeTransactionTotal(transaction.id)
+            if totals is not None and totals["balance"] <= 0:
+                transaction.transaction_status = TransactionType.Closed
 
     def service_booking_to_DTO(self, sb: ServiceBooking) -> ServiceBookingDTO:
         return {

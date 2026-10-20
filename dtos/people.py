@@ -1,7 +1,9 @@
+import base64
+import binascii
 from enum import Enum
 from typing import List, Optional, Dict
 
-from pydantic import EmailStr, BaseModel, Field, validator
+from pydantic import EmailStr, BaseModel, Field, field_serializer, field_validator, validator
 from datetime import date, datetime
 from dtos.client.privacy import ClientPrivacyDTO
 from models.client import Sex, MaritalStatus, VitalType, ProfTitle
@@ -113,6 +115,10 @@ class BasicClientDTO(BaseModel):
         from_attributes = True
 
 
+def encode_client_photo(photo: Optional[bytes]) -> Optional[str]:
+    return base64.b64encode(photo).decode("ascii") if photo is not None else None
+
+
 class ClientDTO(BaseModel):
     id: Optional[int] = None
     marital_status: MaritalStatus
@@ -126,6 +132,29 @@ class ClientDTO(BaseModel):
     person: Optional[PersonDTO] = None
     organization: Optional[OrganisationDTO] = None
     privacy_settings: List[ClientPrivacyDTO] = Field(default_factory=list)
+
+    @field_validator("photo", mode="before")
+    @classmethod
+    def decode_photo(cls, value):
+        if not isinstance(value, str):
+            return value
+
+        encoded_photo = value
+        if value.startswith("data:"):
+            header, separator, encoded_photo = value.partition(",")
+            if not separator or ";base64" not in header:
+                raise ValueError("Photo data URI must contain base64-encoded image data")
+
+        try:
+            return base64.b64decode(encoded_photo, validate=True)
+        except (binascii.Error, ValueError):
+            if value.startswith("data:"):
+                raise ValueError("Photo data URI contains invalid base64 data")
+            return value.encode("utf-8")
+
+    @field_serializer("photo", when_used="json")
+    def serialize_photo(self, photo):
+        return encode_client_photo(photo)
 
     # @validator("locality", pre=True, always=True)
     # def validate_locality(cls, v):

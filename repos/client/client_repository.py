@@ -8,7 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 from sqlalchemy.orm import Session
 
 from dtos.all import DataResponseDTO
-from dtos.people import ClientDTO, OrganisationDTO, LocalityDTO, OccupationDTO
+from dtos.people import ClientDTO, OrganisationDTO, LocalityDTO, OccupationDTO, encode_client_photo
 from models.auth import AccountStatus, User
 from models.client import Client, Occupation, Lga, State, OrganizationPeople, Organization, Person
 import logging
@@ -315,7 +315,7 @@ class ClientRepository:
                 'middle_name': rs.middle_name,
                 'email': rs.email,
                 'phone': rs.phone,
-                'photo': rs.photo,
+                'photo': encode_client_photo(rs.photo),
                 'date_of_birth': rs.date_of_birth,
                 'address': rs.address,
                 'blood_group': rs.blood_group,
@@ -414,7 +414,7 @@ class ClientRepository:
                         'middle_name': client.middle_name,
                         'email': client.email,
                         'phone': client.phone,
-                        'photo': client.photo,
+                        'photo': encode_client_photo(client.photo),
                         'date_of_birth': client.date_of_birth,
                         'address': client.address,
                         'blood_group': client.blood_group,

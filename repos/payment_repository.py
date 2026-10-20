@@ -1,12 +1,12 @@
 from datetime import date, datetime
 from typing import List, Optional
 
-from sqlalchemy import func
-from sqlalchemy.orm import Session
+from sqlalchemy import func, or_
+from sqlalchemy.orm import Session, joinedload
 
 from dtos.transaction import PaymentDTO, TransactionDTO
 from models.auth import User
-from models.client import Person
+from models.client import Client, Person
 from models.transaction import Transaction, PaymentMethod, TransactionType
 from models.services.services import ServiceBooking
 from models.transaction import Payments, ServiceType
@@ -139,6 +139,27 @@ class PaymentRepository:
 
     def get_transaction_payments(self, transaction_id: int) -> List[Payments]:
         return self.db_session.query(Payments).filter(Payments.transaction_id == transaction_id).all()
+
+    def get_daily_payments(self, report_date: date) -> List[Payments]:
+        return (
+            self.db_session.query(Payments)
+            .filter(
+                Payments.payment_date == report_date,
+                or_(Payments.is_deleted == False, Payments.is_deleted.is_(None)),  # noqa: E712
+            )
+            .options(
+                joinedload(Payments.user).joinedload(User.person),
+                joinedload(Payments.transaction)
+                .joinedload(Transaction.user)
+                .joinedload(User.person),
+                joinedload(Payments.transaction)
+                .joinedload(Transaction.sales_services)
+                .joinedload(ServiceBooking.client)
+                .joinedload(Client.person),
+            )
+            .order_by(Payments.payment_time.asc(), Payments.id.asc())
+            .all()
+        )
 
     def update_payment(self, payment_id: int, payment: PaymentDTO):
         db_payment = self.db_session.query(Payments).filter(Payments.id == payment_id).first()

@@ -70,7 +70,12 @@ def test_database_backup_service_runs_at_scheduled_time(monkeypatch):
         backup_dates.append(backup_date)
         raise asyncio.CancelledError()
 
-    monkeypatch.setattr(database_backup_service, "DATABASE_BACKUP_TIME", "23:30")
+    def setting_value(parameter, default):
+        assert parameter == database_backup_service.DATABASE_BACKUP_TIME_PARAMETER
+        assert default == database_backup_service.DEFAULT_DATABASE_BACKUP_TIME
+        return "23:30"
+
+    monkeypatch.setattr(database_backup_service, "_conf_setting_value", setting_value)
     monkeypatch.setattr(database_backup_service, "datetime", FixedDateTime)
     monkeypatch.setattr(database_backup_service.asyncio, "sleep", sleep_without_waiting)
     monkeypatch.setattr(database_backup_service, "create_database_backup_once", backup_once)
