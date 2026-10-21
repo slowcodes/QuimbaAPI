@@ -103141,3 +103141,396 @@ Traceback (most recent call last):
     raise RuntimeError("pg_dump is not installed or not available on PATH")
 RuntimeError: pg_dump is not installed or not available on PATH
 2026-10-20 22:32:50,898 - INFO - services.database_backup_service - Database backup service scheduled for 21:59
+2026-10-21 00:38:34,797 - INFO - uvicorn.access - 127.0.0.1:58472 - "OPTIONS /api/v1/auth/config/setting/ HTTP/1.1" 200
+2026-10-21 00:38:34,985 - INFO - uvicorn.access - 127.0.0.1:58473 - "OPTIONS /api/v1/auth/config/setting/ HTTP/1.1" 200
+2026-10-21 00:38:34,999 - INFO - uvicorn.access - 127.0.0.1:58474 - "OPTIONS /api/v1/notifications?read=false HTTP/1.1" 200
+2026-10-21 00:38:35,001 - INFO - uvicorn.access - 127.0.0.1:58475 - "OPTIONS /api/v1/auth/users/me/ HTTP/1.1" 200
+2026-10-21 00:38:35,015 - INFO - uvicorn.access - 127.0.0.1:58476 - "OPTIONS /api/lab-services-queue/?lab_id=0&skip=0&limit=1000&refresh=0&status=Processing HTTP/1.1" 200
+2026-10-21 00:38:35,058 - INFO - uvicorn.access - 127.0.0.1:58477 - "OPTIONS /api/laboratories/collected-samples/?limit=1000&skip=0&lab_id=0&booking_id=0&refresh=0&status=Processing HTTP/1.1" 200
+2026-10-21 00:38:35,297 - INFO - uvicorn.access - 127.0.0.1:58472 - "OPTIONS /api/lab-results/sample-results/?skip=0&limit=1000&lab_id=0&date_filter_status=Not%20Verified HTTP/1.1" 200
+2026-10-21 00:38:38,700 - INFO - uvicorn.access - 127.0.0.1:58475 - "OPTIONS /api/laboratories/current-state/?lab_id=0 HTTP/1.1" 200
+2026-10-21 00:38:38,701 - INFO - uvicorn.access - 127.0.0.1:58476 - "OPTIONS /api/laboratories/labs/?skip=0&limit=10&keyword= HTTP/1.1" 200
+2026-10-21 00:38:38,701 - INFO - uvicorn.access - 127.0.0.1:58477 - "OPTIONS /api/v1/auth/users/me/ HTTP/1.1" 200
+2026-10-21 00:38:38,915 - INFO - uvicorn.access - 127.0.0.1:58473 - "GET /api/v1/auth/config/setting/ HTTP/1.1" 307
+2026-10-21 00:38:39,030 - INFO - uvicorn.access - 127.0.0.1:58475 - "GET /api/v1/notifications?read=false HTTP/1.1" 307
+2026-10-21 00:38:39,105 - INFO - uvicorn.access - 127.0.0.1:58474 - "GET /api/v1/auth/users/me/ HTTP/1.1" 401
+2026-10-21 00:38:39,107 - INFO - uvicorn.access - 127.0.0.1:58475 - "GET /api/laboratories/labs/?skip=0&limit=10&keyword= HTTP/1.1" 307
+2026-10-21 00:38:39,309 - INFO - uvicorn.access - 127.0.0.1:58477 - "GET /api/laboratories/current-state/?lab_id=0 HTTP/1.1" 401
+2026-10-21 00:38:39,320 - INFO - uvicorn.access - 127.0.0.1:58475 - "GET /api/v1/auth/config/setting/ HTTP/1.1" 307
+2026-10-21 00:38:39,454 - INFO - uvicorn.access - 127.0.0.1:58474 - "OPTIONS /api/v1/auth/config/setting HTTP/1.1" 200
+2026-10-21 00:38:39,473 - INFO - uvicorn.access - 127.0.0.1:58472 - "GET /api/lab-services-queue/?lab_id=0&skip=0&limit=1000&refresh=0&status=Processing HTTP/1.1" 401
+2026-10-21 00:38:39,552 - INFO - uvicorn.access - 127.0.0.1:58473 - "GET /api/laboratories/collected-samples/?limit=1000&skip=0&lab_id=0&booking_id=0&refresh=0&status=Processing HTTP/1.1" 401
+2026-10-21 00:38:39,584 - INFO - uvicorn.access - 127.0.0.1:58476 - "GET /api/lab-results/sample-results/?skip=0&limit=1000&lab_id=0&date_filter_status=Not%20Verified HTTP/1.1" 401
+2026-10-21 00:38:39,607 - INFO - uvicorn.access - 127.0.0.1:58475 - "OPTIONS /api/v1/notifications/?read=false HTTP/1.1" 200
+2026-10-21 00:38:39,620 - INFO - uvicorn.access - 127.0.0.1:58474 - "OPTIONS /api/laboratories/labs?skip=0&limit=10&keyword= HTTP/1.1" 200
+2026-10-21 00:38:43,465 - INFO - uvicorn.access - 127.0.0.1:58472 - "OPTIONS /api/v1/auth/config/setting HTTP/1.1" 200
+2026-10-21 00:38:43,484 - INFO - uvicorn.access - 127.0.0.1:58477 - "GET /api/v1/auth/users/me/ HTTP/1.1" 401
+2026-10-21 00:38:43,548 - INFO - uvicorn.access - 127.0.0.1:58476 - "GET /api/v1/auth/config/setting HTTP/1.1" 401
+2026-10-21 00:38:43,554 - INFO - uvicorn.access - 127.0.0.1:58473 - "GET /api/v1/notifications/?read=false HTTP/1.1" 401
+2026-10-21 00:38:43,595 - INFO - uvicorn.access - 127.0.0.1:58475 - "GET /api/laboratories/labs?skip=0&limit=10&keyword= HTTP/1.1" 401
+2026-10-21 00:38:43,631 - INFO - uvicorn.access - 127.0.0.1:58477 - "GET /api/v1/auth/config/setting HTTP/1.1" 401
+2026-10-21 00:38:44,435 - INFO - uvicorn.access - 127.0.0.1:58477 - "GET /api/v1/auth/users/me/ HTTP/1.1" 401
+2026-10-21 00:38:44,467 - INFO - uvicorn.access - 127.0.0.1:58477 - "GET /api/transaction/all?limit=1000&skip=0&lab_id=0&client_id=0&only_referred_transactions=0&start_date=2026-10-21&last_date=2026-10-21 HTTP/1.1" 401
+2026-10-21 00:44:34,324 - INFO - uvicorn.access - 127.0.0.1:58541 - "GET /api/laboratories/collected-samples/?limit=1000&skip=0&lab_id=0&booking_id=0&refresh=0&status=Processing HTTP/1.1" 401
+2026-10-21 00:44:34,331 - INFO - uvicorn.access - 127.0.0.1:58542 - "GET /api/lab-results/sample-results/?skip=0&limit=1000&lab_id=0&date_filter_status=Not%20Verified HTTP/1.1" 401
+2026-10-21 00:44:34,341 - INFO - uvicorn.access - 127.0.0.1:58540 - "GET /api/lab-services-queue/?lab_id=0&skip=0&limit=1000&refresh=0&status=Processing HTTP/1.1" 401
+2026-10-21 00:50:34,924 - INFO - uvicorn.access - 127.0.0.1:58581 - "GET /api/laboratories/collected-samples/?limit=1000&skip=0&lab_id=0&booking_id=0&refresh=0&status=Processing HTTP/1.1" 401
+2026-10-21 00:50:34,938 - INFO - uvicorn.access - 127.0.0.1:58580 - "GET /api/lab-services-queue/?lab_id=0&skip=0&limit=1000&refresh=0&status=Processing HTTP/1.1" 401
+2026-10-21 00:50:34,939 - INFO - uvicorn.access - 127.0.0.1:58582 - "GET /api/lab-results/sample-results/?skip=0&limit=1000&lab_id=0&date_filter_status=Not%20Verified HTTP/1.1" 401
+2026-10-21 00:53:11,421 - INFO - uvicorn.error - Shutting down
+2026-10-21 00:53:11,557 - INFO - uvicorn.error - Waiting for application shutdown.
+2026-10-21 00:53:11,663 - INFO - uvicorn.error - Application shutdown complete.
+2026-10-21 00:53:11,677 - INFO - uvicorn.error - Finished server process [29418]
+2026-10-21 00:53:22,659 - INFO - main - Quimba has started.
+2026-10-21 00:53:22,660 - INFO - uvicorn.error - Started server process [34960]
+2026-10-21 00:53:22,660 - INFO - uvicorn.error - Waiting for application startup.
+2026-10-21 00:53:23,124 - ERROR - services.notification_service - Failed to generate user notifications
+Traceback (most recent call last):
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 2522, in get_property
+    return self._props[key]
+           ~~~~~~~~~~~^^^^^
+KeyError: 'business_user'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/notification_service.py", line 367, in generate_user_notifications
+    return UserNotificationService(db).generate_notifications()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/notification_service.py", line 43, in generate_notifications
+    notifications = list(self._build_notifications())
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/notification_service.py", line 74, in _build_notifications
+    processing_lab_queue = self._processing_lab_queue_items()
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/notification_service.py", line 190, in _processing_lab_queue_items
+    .all()
+     ^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/query.py", line 2704, in all
+    return self._iter().all()  # type: ignore
+           ^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/query.py", line 2857, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+                                                  ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/session.py", line 2365, in execute
+    return self._execute_internal(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/session.py", line 2251, in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/context.py", line 306, in orm_execute_statement
+    result = conn.execute(
+             ^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 1415, in execute
+    return meth(
+           ^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/sql/elements.py", line 523, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 1629, in _execute_clauseelement
+    compiled_sql, extracted_params, cache_hit = elem._compile_w_cache(
+                                                ^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/sql/elements.py", line 711, in _compile_w_cache
+    compiled_sql = self._compiler(
+                   ^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/sql/elements.py", line 320, in _compiler
+    return dialect.statement_compiler(dialect, self, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/sql/compiler.py", line 1446, in __init__
+    Compiled.__init__(self, dialect, statement, **kwargs)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/sql/compiler.py", line 886, in __init__
+    self.string = self.process(self.statement, **compile_kwargs)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/sql/compiler.py", line 932, in process
+    return obj._compiler_dispatch(self, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/sql/visitors.py", line 141, in _compiler_dispatch
+    return meth(self, **kw)  # type: ignore  # noqa: E501
+           ^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/sql/compiler.py", line 4728, in visit_select
+    compile_state = select_stmt._compile_state_factory(
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/sql/base.py", line 687, in create_for_statement
+    return klass.create_for_statement(statement, compiler, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/context.py", line 447, in create_for_statement
+    return cls._create_orm_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/context.py", line 1175, in _create_orm_context
+    _QueryEntity.to_compile_state(
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/context.py", line 2661, in to_compile_state
+    _ColumnEntity._for_columns(
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/context.py", line 3015, in _for_columns
+    _ORMColumnEntity(
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/context.py", line 3235, in __init__
+    _entity._post_inspect
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/util/langhelpers.py", line 1338, in __get__
+    obj.__dict__[self.__name__] = result = self.fget(obj)
+                                           ^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 2724, in _post_inspect
+    self._check_configure()
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 2401, in _check_configure
+    _configure_registries({self.registry}, cascade=True)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 4214, in _configure_registries
+    _do_configure_registries(registries, cascade)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 4255, in _do_configure_registries
+    mapper._post_configure_properties()
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 2418, in _post_configure_properties
+    prop.init()
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/interfaces.py", line 589, in init
+    self.do_init()
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/relationships.py", line 1661, in do_init
+    self._generate_backref()
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/relationships.py", line 2145, in _generate_backref
+    self._add_reverse_property(self.back_populates)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/relationships.py", line 1592, in _add_reverse_property
+    other = self.mapper.get_property(key, _configure_mappers=False)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 2524, in get_property
+    raise sa_exc.InvalidRequestError(
+sqlalchemy.exc.InvalidRequestError: Mapper 'Mapper[User(users)]' has no property 'business_user'.  If this property was indicated from other mappers or configure events, ensure registry.configure() has been called.
+2026-10-21 00:53:23,171 - ERROR - services.daily_transaction_report_service - Failed to load conf_setting parameter=Daily_transaction_report_time
+Traceback (most recent call last):
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/daily_transaction_report_service.py", line 800, in _conf_setting_value
+    setting = ConfSettingRepository(db).get_by_parameter(parameter)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/repos/conf_setting_repository.py", line 65, in get_by_parameter
+    self.db.query(ConfSetting)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/session.py", line 2955, in query
+    return self._query_cls(entities, self, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/query.py", line 276, in __init__
+    self._set_entities(entities)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/query.py", line 288, in _set_entities
+    self._raw_columns = [
+                        ^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/query.py", line 289, in <listcomp>
+    coercions.expect(
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/sql/coercions.py", line 388, in expect
+    insp._post_inspect
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/util/langhelpers.py", line 1338, in __get__
+    obj.__dict__[self.__name__] = result = self.fget(obj)
+                                           ^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 2724, in _post_inspect
+    self._check_configure()
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 2401, in _check_configure
+    _configure_registries({self.registry}, cascade=True)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 4214, in _configure_registries
+    _do_configure_registries(registries, cascade)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 4251, in _do_configure_registries
+    raise e
+sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[BusinessUser(business_user)]'. Original exception was: Mapper 'Mapper[User(users)]' has no property 'business_user'.  If this property was indicated from other mappers or configure events, ensure registry.configure() has been called.
+2026-10-21 00:53:23,179 - INFO - services.daily_transaction_report_service - Daily transaction report service scheduled for 21:55
+2026-10-21 00:53:23,180 - ERROR - services.database_backup_service - Failed to load conf_setting parameter=Automatic_database_backup_time
+Traceback (most recent call last):
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/database_backup_service.py", line 66, in _conf_setting_value
+    setting = ConfSettingRepository(db).get_by_parameter(parameter)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/repos/conf_setting_repository.py", line 65, in get_by_parameter
+    self.db.query(ConfSetting)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/session.py", line 2955, in query
+    return self._query_cls(entities, self, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/query.py", line 276, in __init__
+    self._set_entities(entities)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/query.py", line 288, in _set_entities
+    self._raw_columns = [
+                        ^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/query.py", line 289, in <listcomp>
+    coercions.expect(
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/sql/coercions.py", line 388, in expect
+    insp._post_inspect
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/util/langhelpers.py", line 1338, in __get__
+    obj.__dict__[self.__name__] = result = self.fget(obj)
+                                           ^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 2724, in _post_inspect
+    self._check_configure()
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 2401, in _check_configure
+    _configure_registries({self.registry}, cascade=True)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 4214, in _configure_registries
+    _do_configure_registries(registries, cascade)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 4251, in _do_configure_registries
+    raise e
+sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[BusinessUser(business_user)]'. Original exception was: Mapper 'Mapper[User(users)]' has no property 'business_user'.  If this property was indicated from other mappers or configure events, ensure registry.configure() has been called.
+2026-10-21 00:53:23,189 - INFO - services.database_backup_service - Database backup service scheduled for 21:59
+2026-10-21 00:53:23,189 - INFO - uvicorn.error - Application startup complete.
+2026-10-21 00:56:33,825 - INFO - uvicorn.access - 127.0.0.1:58627 - "GET /api/lab-services-queue/?lab_id=0&skip=0&limit=1000&refresh=0&status=Processing HTTP/1.1" 401
+2026-10-21 00:56:33,826 - INFO - uvicorn.access - 127.0.0.1:58628 - "GET /api/laboratories/collected-samples/?limit=1000&skip=0&lab_id=0&booking_id=0&refresh=0&status=Processing HTTP/1.1" 401
+2026-10-21 00:56:33,832 - INFO - uvicorn.access - 127.0.0.1:58629 - "GET /api/lab-results/sample-results/?skip=0&limit=1000&lab_id=0&date_filter_status=Not%20Verified HTTP/1.1" 401
+2026-10-21 00:57:33,985 - INFO - uvicorn.error - Shutting down
+2026-10-21 00:57:34,087 - INFO - uvicorn.error - Waiting for application shutdown.
+2026-10-21 00:57:34,089 - INFO - uvicorn.error - Application shutdown complete.
+2026-10-21 00:57:34,090 - INFO - uvicorn.error - Finished server process [34960]
+2026-10-21 00:57:53,914 - INFO - main - Quimba has started.
+2026-10-21 00:57:53,916 - INFO - uvicorn.error - Started server process [35131]
+2026-10-21 00:57:53,917 - INFO - uvicorn.error - Waiting for application startup.
+2026-10-21 00:57:54,160 - ERROR - services.notification_service - Failed to generate user notifications
+Traceback (most recent call last):
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 2522, in get_property
+    return self._props[key]
+           ~~~~~~~~~~~^^^^^
+KeyError: 'business_user'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/notification_service.py", line 367, in generate_user_notifications
+    return UserNotificationService(db).generate_notifications()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/notification_service.py", line 43, in generate_notifications
+    notifications = list(self._build_notifications())
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/notification_service.py", line 74, in _build_notifications
+    processing_lab_queue = self._processing_lab_queue_items()
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/notification_service.py", line 190, in _processing_lab_queue_items
+    .all()
+     ^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/query.py", line 2704, in all
+    return self._iter().all()  # type: ignore
+           ^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/query.py", line 2857, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+                                                  ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/session.py", line 2365, in execute
+    return self._execute_internal(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/session.py", line 2251, in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/context.py", line 306, in orm_execute_statement
+    result = conn.execute(
+             ^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 1415, in execute
+    return meth(
+           ^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/sql/elements.py", line 523, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 1629, in _execute_clauseelement
+    compiled_sql, extracted_params, cache_hit = elem._compile_w_cache(
+                                                ^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/sql/elements.py", line 711, in _compile_w_cache
+    compiled_sql = self._compiler(
+                   ^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/sql/elements.py", line 320, in _compiler
+    return dialect.statement_compiler(dialect, self, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/sql/compiler.py", line 1446, in __init__
+    Compiled.__init__(self, dialect, statement, **kwargs)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/sql/compiler.py", line 886, in __init__
+    self.string = self.process(self.statement, **compile_kwargs)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/sql/compiler.py", line 932, in process
+    return obj._compiler_dispatch(self, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/sql/visitors.py", line 141, in _compiler_dispatch
+    return meth(self, **kw)  # type: ignore  # noqa: E501
+           ^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/sql/compiler.py", line 4728, in visit_select
+    compile_state = select_stmt._compile_state_factory(
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/sql/base.py", line 687, in create_for_statement
+    return klass.create_for_statement(statement, compiler, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/context.py", line 447, in create_for_statement
+    return cls._create_orm_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/context.py", line 1175, in _create_orm_context
+    _QueryEntity.to_compile_state(
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/context.py", line 2661, in to_compile_state
+    _ColumnEntity._for_columns(
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/context.py", line 3015, in _for_columns
+    _ORMColumnEntity(
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/context.py", line 3235, in __init__
+    _entity._post_inspect
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/util/langhelpers.py", line 1338, in __get__
+    obj.__dict__[self.__name__] = result = self.fget(obj)
+                                           ^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 2724, in _post_inspect
+    self._check_configure()
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 2401, in _check_configure
+    _configure_registries({self.registry}, cascade=True)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 4214, in _configure_registries
+    _do_configure_registries(registries, cascade)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 4255, in _do_configure_registries
+    mapper._post_configure_properties()
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 2418, in _post_configure_properties
+    prop.init()
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/interfaces.py", line 589, in init
+    self.do_init()
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/relationships.py", line 1661, in do_init
+    self._generate_backref()
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/relationships.py", line 2145, in _generate_backref
+    self._add_reverse_property(self.back_populates)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/relationships.py", line 1592, in _add_reverse_property
+    other = self.mapper.get_property(key, _configure_mappers=False)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 2524, in get_property
+    raise sa_exc.InvalidRequestError(
+sqlalchemy.exc.InvalidRequestError: Mapper 'Mapper[User(users)]' has no property 'business_user'.  If this property was indicated from other mappers or configure events, ensure registry.configure() has been called.
+2026-10-21 00:57:54,237 - ERROR - services.daily_transaction_report_service - Failed to load conf_setting parameter=Daily_transaction_report_time
+Traceback (most recent call last):
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/daily_transaction_report_service.py", line 800, in _conf_setting_value
+    setting = ConfSettingRepository(db).get_by_parameter(parameter)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/repos/conf_setting_repository.py", line 65, in get_by_parameter
+    self.db.query(ConfSetting)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/session.py", line 2955, in query
+    return self._query_cls(entities, self, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/query.py", line 276, in __init__
+    self._set_entities(entities)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/query.py", line 288, in _set_entities
+    self._raw_columns = [
+                        ^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/query.py", line 289, in <listcomp>
+    coercions.expect(
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/sql/coercions.py", line 388, in expect
+    insp._post_inspect
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/util/langhelpers.py", line 1338, in __get__
+    obj.__dict__[self.__name__] = result = self.fget(obj)
+                                           ^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 2724, in _post_inspect
+    self._check_configure()
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 2401, in _check_configure
+    _configure_registries({self.registry}, cascade=True)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 4214, in _configure_registries
+    _do_configure_registries(registries, cascade)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 4251, in _do_configure_registries
+    raise e
+sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[BusinessUser(business_user)]'. Original exception was: Mapper 'Mapper[User(users)]' has no property 'business_user'.  If this property was indicated from other mappers or configure events, ensure registry.configure() has been called.
+2026-10-21 00:57:54,248 - INFO - services.daily_transaction_report_service - Daily transaction report service scheduled for 21:55
+2026-10-21 00:57:54,250 - ERROR - services.database_backup_service - Failed to load conf_setting parameter=Automatic_database_backup_time
+Traceback (most recent call last):
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/services/database_backup_service.py", line 66, in _conf_setting_value
+    setting = ConfSettingRepository(db).get_by_parameter(parameter)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/repos/conf_setting_repository.py", line 65, in get_by_parameter
+    self.db.query(ConfSetting)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/session.py", line 2955, in query
+    return self._query_cls(entities, self, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/query.py", line 276, in __init__
+    self._set_entities(entities)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/query.py", line 288, in _set_entities
+    self._raw_columns = [
+                        ^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/query.py", line 289, in <listcomp>
+    coercions.expect(
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/sql/coercions.py", line 388, in expect
+    insp._post_inspect
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/util/langhelpers.py", line 1338, in __get__
+    obj.__dict__[self.__name__] = result = self.fget(obj)
+                                           ^^^^^^^^^^^^^^
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 2724, in _post_inspect
+    self._check_configure()
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 2401, in _check_configure
+    _configure_registries({self.registry}, cascade=True)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 4214, in _configure_registries
+    _do_configure_registries(registries, cascade)
+  File "/Users/nevsone/PycharmProjects/QuimbaAPI/venv/lib/python3.11/site-packages/sqlalchemy/orm/mapper.py", line 4251, in _do_configure_registries
+    raise e
+sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[BusinessUser(business_user)]'. Original exception was: Mapper 'Mapper[User(users)]' has no property 'business_user'.  If this property was indicated from other mappers or configure events, ensure registry.configure() has been called.
+2026-10-21 00:57:54,256 - INFO - services.database_backup_service - Database backup service scheduled for 21:59
+2026-10-21 00:57:54,256 - INFO - uvicorn.error - Application startup complete.

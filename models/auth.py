@@ -54,6 +54,16 @@ class User(Base):
     # def status(self, value):
     #     self._status = value
 
+class BusinessUser(Base):
+    __tablename__ = 'business_user'
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="cascade"))
+    business_branch_id = Column(Integer, ForeignKey("business_branch.id", ondelete="cascade"))
+
+    user = relationship("User", back_populates="business_user")
+    business_branch = relationship("BusinessBranch", back_populates="business_users")
+
 # class User(Base):
 #     __tablename__ = 'Users'
 #
