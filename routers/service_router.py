@@ -56,12 +56,22 @@ def create_service_booking_detail(service_booking_detail: ServiceBookingDetailDT
 @service_router.get("/all-booking/", status_code=status.HTTP_200_OK)
 def get_service_booking_detail(
         current_user: Annotated[UserDTO, Depends(get_current_active_user)],
+        branch_id: int,
         skip: int = 0, limit: int = 20, client_id: int = 0, lab_id: int = 0, start_date: str = None, last_date: str = None, status: str = None, booking_type: str = None,
         search_text: str = '',
         repo: ServiceRepository = Depends(service_repository)):
-    booking = repo.get_all_service_bookings(limit,
-                                            skip, client_id, start_date, last_date, status, booking_type, lab_id,
-                                            search_text)
+    booking = repo.get_all_service_bookings(
+        limit=limit,
+        skip=skip,
+        branch_id=branch_id,
+        client_id=client_id,
+        start_date=start_date,
+        last_date=last_date,
+        status=status,
+        booking_type=booking_type,
+        lab_id=lab_id,
+        search_text=search_text,
+    )
     return booking
 
 
@@ -164,12 +174,12 @@ def delete_bundle(
     summary="Get a list of laboratory service bundles",
     description="Retrieve paginated service bundles with optional skip and limit parameters."
 )
-def get_lab_service_bundle(skip: int = 0, limit: int = 20,
+def get_lab_service_bundle(branch_id: int, skip: int = 0, limit: int = 20,
                            keyword: str = Query(None, description="Search keyword for bundle name"),
                            repo: ServiceBundleRepository = Depends(service_bundle_repository),*, 
                            current_user: Annotated[UserDTO, Depends(get_current_active_user)]):
     try:
-        return repo.get_all_bundles(limit, skip, keyword=keyword)
+        return repo.get_all_bundles(limit, skip, keyword=keyword, branch_id=branch_id)
     except Exception as e:
         print(e)
         raise HTTPException(status_code=500, detail="Failed to retrieve lab service bundles") from e
@@ -252,9 +262,10 @@ def get_service_cart_repository(db: Session = Depends(get_db)):
     tags=["Service", "Bundles", "Consultation", "Laboratory"],
     summary="Get client saved carts",
     response_model=List[ClientServiceCartDTO],
-    description="Retrieve paginated carts item with optional client_id, skip and limit parameters."
+    description="Retrieve paginated carts for a client and branch with optional skip and limit parameters."
 )
 def get_client_cart_items(client_id: int = Query(..., description="ID of the client"),
+                          branch_id: int = Query(..., description="ID of the business branch"),
                           skip: int = Query(0, ge=0, description="Number of items to skip"),
                           limit: int = Query(20, ge=1, le=100, description="Maximum number of items to return"),
                           start_date: str = Query(None, description="Start date for filtering carts"),
@@ -266,7 +277,7 @@ def get_client_cart_items(client_id: int = Query(..., description="ID of the cli
 ):
     try:
         redis = get_redis_client()
-        cache_key = f"clients-cart:{skip}:{limit}:{client_id}:{start_date or ''}:{last_date or ''}:{cart_status or ''}"
+        cache_key = f"clients-cart:{skip}:{limit}:{client_id}:{branch_id}:{start_date or ''}:{last_date or ''}:{cart_status or ''}"
         cached_client_cart = redis.get(cache_key)
 
         if cached_client_cart and refresh == 0:
@@ -279,6 +290,7 @@ def get_client_cart_items(client_id: int = Query(..., description="ID of the cli
             return JSONResponse(status_code=status.HTTP_200_OK, content=cart)
         data = repo.get_client_carts(
             client_id=client_id,
+            branch_id=branch_id,
             skip=skip,
             limit=limit,
             start_date=start_date,

@@ -6,7 +6,7 @@ from sqlmodel import Session
 
 from dtos.pharmacy.dispensed import DispensedPrescriptionRead
 from dtos.pharmacy.prescription import PrescriptionDTO
-from models.pharmacy import DispensedPrescriptionDetail, Prescription, PrescriptionDetail
+from models.pharmacy import DispensedPrescriptionDetail, Pharmacy, Prescription, PrescriptionDetail
 from models.product import Product
 from models.sales import SalesPriceCode
 from models.services.services import ServiceBooking
@@ -116,12 +116,17 @@ class DispensedDrugRepository:
                                    limit: int = 0,
                                    client_id: int = 0,
                                    start_date: str = None,
-                                   last_date: str = None
+                                   last_date: str = None,
+                                   branch_id: Optional[int] = None,
                                    ):
-        ps = self.db.query(Prescription). \
-            join(Prescription.prescriptions). \
-            join(PrescriptionDetail.dispensed_prescription_detail). \
-            distinct(). \
-            all()
+        query = (
+            self.db.query(Prescription)
+            .join(Pharmacy, Prescription.pharmacy_id == Pharmacy.id)
+            .join(Prescription.prescriptions)
+            .join(PrescriptionDetail.dispensed_prescription_detail)
+        )
+        if branch_id is not None:
+            query = query.filter(Pharmacy.branch_id == branch_id)
+        ps = query.distinct().all()
 
         return [PrescriptionDTO.from_orm(presc) for presc in ps]

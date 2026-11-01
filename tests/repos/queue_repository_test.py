@@ -1,4 +1,5 @@
 import os
+from unittest.mock import MagicMock
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -8,9 +9,32 @@ os.environ.setdefault("DATABASE_URL", "postgresql://user:pass@localhost:5432/tes
 from db import Base
 from dtos.lab import DynamicParameterBaseDTO, LabResultByQueueDTO
 from models.lab.lab import DynamicParameter, Experiment, ExperimentParameter, ExperimentResultReading, LabServicesQueue, \
-    LabVerifiedResult, ParameterType, ResultStatus, SampleResult
+    LabVerifiedResult, Laboratory, LabService, ParameterType, ResultStatus, SampleResult
 from repos.lab.queue_repository import QueueRepository
 from repos.lab.result_repository import ResultRepository
+
+
+def test_get_lab_service_queue_filters_by_branch_id():
+    mock_session = MagicMock()
+    query = mock_session.query.return_value
+    query.select_from.return_value = query
+    query.join.return_value = query
+    query.filter.return_value = query
+    query.order_by.return_value = query
+    query.offset.return_value = query
+    query.limit.return_value = query
+    query.all.return_value = []
+    query.count.return_value = 0
+
+    repo = QueueRepository(mock_session)
+    result = repo.get_lab_service_queue(branch_id=2)
+
+    assert any(
+        clause.compare(Laboratory.branch_id == 2)
+        for call in query.filter.call_args_list
+        for clause in call.args
+    )
+    assert result["queue"] == []
 
 
 def create_session():
@@ -201,6 +225,44 @@ def test_sample_results_include_dynamic_parameters_in_experiment_readings():
     assert len(dto.experiment_readings[0].dynamic_parameters) == 1
     assert dto.experiment_readings[0].dynamic_parameters[0].parameter == "Drug"
     assert dto.experiment_readings[0].dynamic_parameters[0].parameter_value == "Ampicillin"
+
+
+def test_sample_results_filter_by_laboratory_branch_id():
+    session = create_session()
+    repo = ResultRepository(session)
+
+    labs = [
+        Laboratory(lab_name="Branch 12 Laboratory", lab_desc="Branch 12", branch_id=12),
+        Laboratory(lab_name="Branch 34 Laboratory", lab_desc="Branch 34", branch_id=34),
+    ]
+    session.add_all(labs)
+    session.flush()
+
+    services = [
+        LabService(lab_id=labs[0].id, lab_service_name="Branch 12 Test", service_id=1),
+        LabService(lab_id=labs[1].id, lab_service_name="Branch 34 Test", service_id=2),
+    ]
+    session.add_all(services)
+    session.flush()
+
+    queues = [
+        LabServicesQueue(lab_service_id=services[0].id, booking_id=1),
+        LabServicesQueue(lab_service_id=services[1].id, booking_id=2),
+    ]
+    session.add_all(queues)
+    session.flush()
+
+    results = [
+        SampleResult(queue_id=queues[0].id, created_by=1, comment="Branch 12 result"),
+        SampleResult(queue_id=queues[1].id, created_by=1, comment="Branch 34 result"),
+    ]
+    session.add_all(results)
+    session.commit()
+
+    response = repo.get_all_sample_results(limit=15, skip=0, branch_id=12)
+
+    assert response["total"] == 1
+    assert [result.id for result in response["data"]] == [results[0].id]
 
 
 def test_not_verified_sample_results_return_zero_total_verified():

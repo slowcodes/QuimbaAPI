@@ -1,7 +1,9 @@
+from typing import Optional
+
 from dtos.auth import UserDTO
 from dtos.pharmacy.prescription import PrescriptionDTO, PrescriptionDetailDTO
 from dtos.all import StatusDTO
-from models.pharmacy import Prescription, PrescriptionStatus, PrescriptionDetail, Form
+from models.pharmacy import Pharmacy, Prescription, PrescriptionStatus, PrescriptionDetail, Form
 from repos.auth_repository import UserRepository
 from repos.base_repository import BaseRepository
 from repos.client.client_repository import ClientRepository
@@ -20,8 +22,13 @@ class PrescriptionRepository(BaseRepository):
         self.drug_repository = DrugRepository(db)
 
     def get_all(self, skip: int = 0, limit: int = 0, status: PrescriptionStatus = PrescriptionStatus.All,
-                start_date: str = None, end_date: str = None, client_id: int = None):
+                start_date: str = None, end_date: str = None, client_id: int = None,
+                branch_id: Optional[int] = None):
         query = self.db.query(Prescription)
+
+        if branch_id is not None:
+            query = query.join(Pharmacy, Prescription.pharmacy_id == Pharmacy.id)
+            query = query.filter(Pharmacy.branch_id == branch_id)
 
         if client_id:
             query = query.filter(Prescription.client_id == client_id)

@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from dtos.auth import UserDTO, UserGroupDTO, PrivilegeDTO, UserGroupMemberDTO, \
     AccountDTO, SignUpResponseDTO
-from models.auth import User, AccountStatus, Roles, PrivilegeListing, UserGroup, UserGroupPrivilege, UserGroupMember
+from models.auth import BusinessUser, User, AccountStatus, Roles, PrivilegeListing, UserGroup, UserGroupPrivilege, UserGroupMember
 from models.client import Person
 from security.utils import verify_password, get_password_hash, is_bcrypt_hash
 
@@ -238,8 +238,16 @@ class UserRepository:
             'username': user.username
         }
 
-    def get_all_users(self, limit: int = 20, skip: int = 0):
-        users_query = self.query.filter(User.status != AccountStatus.Deleted).offset(skip).limit(limit).all()
+    def get_all_users(self, branch_id: int, limit: int = 20, skip: int = 0):
+        query = self.query.filter(
+            User.status != AccountStatus.Deleted,
+            User.id.in_(
+                self.session.query(BusinessUser.user_id).filter(
+                    BusinessUser.business_branch_id == branch_id
+                )
+            ),
+        )
+        users_query = query.offset(skip).limit(limit).all()
         users = []
         for user in users_query:
             users.append(
@@ -254,7 +262,7 @@ class UserRepository:
             )
         return {
             'data': users,
-            'total': self.query.count()
+            'total': query.count()
         }
 
     def authenticate_user(self, usr: str, password: str):
@@ -367,8 +375,8 @@ class UserRepository:
         self.session.commit()
         return True
 
-    def get_all_groups(self, skip: int = 0, limit: int = 20) -> List[UserGroup]:
-        groups = self.session.query(UserGroup)
+    def get_all_groups(self, branch_id: int, skip: int = 0, limit: int = 20) -> List[UserGroup]:
+        groups = self.session.query(UserGroup).filter(UserGroup.branch_id == branch_id)
         group_count = groups.count()
         group_page = groups.offset(skip).limit(limit).all()
 

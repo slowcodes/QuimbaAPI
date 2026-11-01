@@ -159,6 +159,7 @@ class ServiceRepository:
         self,
         limit: int,
         skip: int,
+        branch_id: int,
         client_id: int = 0,
         start_date: Optional[str] = None,
         last_date: Optional[str] = None,
@@ -177,14 +178,16 @@ class ServiceRepository:
         joined_person = False
         needs_distinct = False
 
+        query = query.join(Transaction, Transaction.id == ServiceBooking.transaction_id)
+        joined_transaction = True
+        query = query.filter(Transaction.business_branch_id == branch_id)
+
         if client_id != 0:
             query = query.filter(ServiceBooking.client_id == client_id)
 
         start_date = self._parse_date_filter_value(start_date)
         last_date = self._parse_date_filter_value(last_date)
         if start_date or last_date:
-            query = query.join(Transaction, Transaction.id == ServiceBooking.transaction_id)
-            joined_transaction = True
             if start_date and last_date:
                 query = query.filter(Transaction.transaction_date.between(start_date, last_date))
             elif start_date:

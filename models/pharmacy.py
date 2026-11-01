@@ -68,7 +68,9 @@ class Pharmacy(Base, SoftDeleteMixin):
     id = Column(Integer, primary_key=True, index=True)
     is_active = Column(Boolean, default=True)
     org_id = Column(Integer, ForeignKey("organization.id", ondelete="cascade"))
+    branch_id = Column(Integer, ForeignKey("business_branch.id", ondelete="cascade"))
 
+    branch = relationship("BusinessBranch", back_populates="pharmacy")
     company = relationship("Organization", back_populates="pharmacy")
     children = relationship(
         "PharmacyHierarchy", foreign_keys="[PharmacyHierarchy.parent_id]", backref="parent_pharmacy"

@@ -2,6 +2,7 @@ import logging
 import traceback
 from collections import defaultdict
 from datetime import datetime
+from typing import Optional
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
@@ -10,7 +11,8 @@ from dtos.auth import UserDTO
 from dtos.lab import SampleResultDTO, VerifiedResultEntryDTO, DateFilterDTO, LabResultLogCreate
 from models.client import Person, Client
 from models.lab.lab import DynamicParameter, ExperimentParameter, ExperimentResultReading, SampleResult, \
-    LabVerifiedResult, QueueStatus, ResultStatus, LabResultLog, CollectedSamples, LabServicesQueue, LabService, LabType
+    LabVerifiedResult, QueueStatus, ResultStatus, LabResultLog, CollectedSamples, LabServicesQueue, LabService, \
+    Laboratory, LabType
 from models.services.services import ServiceBooking, BookingStatus, ServiceBookingDetail, BusinessServices
 from models.transaction import Transaction
 from repos.auth_repository import UserRepository
@@ -107,7 +109,8 @@ class ResultRepository:
         return None
 
     def get_all_sample_results(self, limit: int, skip: int, lab_id=0, search_keyword: str = '',
-                               dateFilter: DateFilterDTO = None, client_id: int = 0) -> dict:
+                               dateFilter: DateFilterDTO = None, client_id: int = 0,
+                               branch_id: Optional[int] = None) -> dict:
 
         base_query = self.db_session.query(SampleResult).options(
             joinedload(SampleResult.queue)
@@ -149,12 +152,17 @@ class ResultRepository:
             local_joined_queue = False
             local_joined_lab_service = False
 
-            if lab_id != 0:
+            if lab_id != 0 or branch_id is not None:
                 query = query.join(LabServicesQueue, LabServicesQueue.id == SampleResult.queue_id) \
-                    .join(LabService, LabService.id == LabServicesQueue.lab_service_id) \
-                    .filter(LabService.lab_id == lab_id)
+                    .join(LabService, LabService.id == LabServicesQueue.lab_service_id)
                 local_joined_queue = True
                 local_joined_lab_service = True
+
+                if lab_id != 0:
+                    query = query.filter(LabService.lab_id == lab_id)
+                if branch_id is not None:
+                    query = query.join(Laboratory, Laboratory.id == LabService.lab_id) \
+                        .filter(Laboratory.branch_id == branch_id)
 
             if include_status_filter:
                 if status_filter == "not_verified":
@@ -385,8 +393,10 @@ class ResultRepository:
 
         return {record.lab_service_name: record.total_bookings for record in rs}
 
-    def get_collated_result_by_queue(self, limit, skip, lab_id,
-                                    search_text: str, client_id: int, date_filter: DateFilterDTO):
+    def get_collated_result_by_queue(
+            self, limit, skip, lab_id, search_text: str, client_id: int,
+            date_filter: DateFilterDTO, branch_id: Optional[int] = None
+    ):
 
         trx = self.transaction_repository.get_all_lab(
             client_id=client_id,
@@ -395,7 +405,8 @@ class ResultRepository:
             limit=limit,
             skip=skip,
             booking_status=date_filter["status"] if date_filter and "status" in date_filter else None,
-            search_text=search_text
+            search_text=search_text,
+            laboratory_branch_id=branch_id,
         )
         return trx
 

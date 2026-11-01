@@ -14,9 +14,11 @@ class Product(Base, SoftDeleteMixin):
     product_name = Column(String(100))
     product_desc = Column(String(100))
     manufacturer = Column(String(100))  # Manufacturer of the drug
+    branch_id = Column(Integer, ForeignKey("business_branch.id", ondelete="cascade"))
 
     pharmacy_drug = relationship("Drug", back_populates="product")  # Use string reference
     product_package = relationship("ProductPackage", back_populates="product")
+    business_branch = relationship("BusinessBranch", back_populates="products")
     __table_args__ = (
         Index('ix_product_name', 'product_desc'),
         Index('ix_brand_name', 'brand_name'),

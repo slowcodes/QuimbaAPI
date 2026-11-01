@@ -44,6 +44,7 @@ def test_get_all_filters_date_range_by_transaction_date():
     mock_session = MagicMock()
     query = MagicMock()
     query.count.return_value = 0
+    query.filter.return_value = query
     query.order_by.return_value = query
     query.all.return_value = []
     mock_session.query.return_value = query
@@ -60,9 +61,52 @@ def test_get_all_filters_date_range_by_transaction_date():
         status=TransactionType.All,
     )
 
-    result = repo.get_all(date_filter=date_filter, skip=0, limit=64)
+    result = repo.get_all(date_filter=date_filter, skip=0, limit=64, branch_id=12)
 
     repo._date_range_from_filter.assert_called_once_with(date_filter)
     repo._apply_date_filter.assert_called_once()
     assert repo._apply_date_filter.call_args.args[1] is Transaction.transaction_date
+    assert any(
+        str(call.args[0]) == "transaction.business_branch_id = :business_branch_id_1"
+        for call in query.filter.call_args_list
+    )
     assert result == {"data": [], "total": 0}
+
+
+def test_get_all_lab_filters_by_laboratory_branch_id():
+    mock_session = MagicMock()
+    query = MagicMock()
+    query.join.return_value = query
+    query.filter.return_value = query
+    query.options.return_value = query
+    query.count.return_value = 0
+    query.order_by.return_value = query
+    query.all.return_value = []
+    mock_session.query.return_value = query
+
+    repo = TransactionRepository(db_session=mock_session)
+    repo.get_list = MagicMock()
+
+    result = repo.get_all_lab(laboratory_branch_id=12)
+
+    filters = " ".join(str(call.args[0]) for call in query.filter.call_args_list)
+    assert "laboratory.branch_id = :branch_id_1" in filters
+    assert result == {"data": [], "total": 0}
+
+
+def test_create_transaction_assigns_branch(monkeypatch):
+    mock_session = MagicMock()
+    repo = TransactionRepository(db_session=mock_session)
+    monkeypatch.setattr("repos.transaction_repository.generate_transaction_id", lambda: 123)
+    repo.tid_exist = lambda _: True
+
+    def add_transaction(transaction):
+        transaction.transaction_date = date(2026, 8, 1)
+        transaction.transaction_time = datetime(2026, 8, 1, 12, 0, 0)
+
+    mock_session.add.side_effect = add_transaction
+
+    result = repo.create_transaction(discount=0, user_id=5, branch_id=12)
+
+    assert result["business_branch_id"] == 12
+    assert mock_session.add.call_args.args[0].business_branch_id == 12

@@ -98,7 +98,13 @@ class OrganizationRepository:
     #         'data': all.offset(skip).limit(limit).all()
     #     }
 
-    def get_registered_orgs(self, limit: int, skip: int, org_type: OrgType = OrgType.Others):
+    def get_registered_orgs(
+        self,
+        limit: int,
+        skip: int,
+        org_type: OrgType = OrgType.Others,
+        branch_id: Optional[int] = None,
+    ):
         # Base columns
         cols = [
             Organization.id,
@@ -117,6 +123,8 @@ class OrganizationRepository:
             query = self.db.query(*cols).select_from(Organization).join(
                 Pharmacy, Pharmacy.org_id == Organization.id
             ).filter(Pharmacy.is_active.is_(True))
+            if branch_id is not None:
+                query = query.filter(Pharmacy.branch_id == branch_id)
 
         if org_type == OrgType.Supplier:
             # Add Supplier specific logic if needed

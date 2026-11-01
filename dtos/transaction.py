@@ -27,6 +27,7 @@ class PaymentDTO(BaseModel):
 
 class TransactionCreateDTO(BaseModel):
     discount: float
+    branch_id: int
     referral_id: Optional[int] = None
     user_id: int
 

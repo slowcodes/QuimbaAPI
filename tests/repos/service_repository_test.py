@@ -38,6 +38,7 @@ def test_get_all_service_bookings_filters_date_range_by_transaction_date():
     result = repo.get_all_service_bookings(
         limit=20,
         skip=0,
+        branch_id=12,
         client_id=0,
         lab_id=0,
         start_date="2026-07-31",
@@ -47,6 +48,9 @@ def test_get_all_service_bookings_filters_date_range_by_transaction_date():
     assert repo._parse_date_filter_value("2026-07-31") == date(2026, 7, 31)
     assert repo._parse_date_filter_value("2026-08-30") == date(2026, 8, 30)
     assert query.filter.call_args_list[0].args[0].left.compare(
+        Transaction.__table__.c.business_branch_id
+    )
+    assert query.filter.call_args_list[1].args[0].left.compare(
         Transaction.__table__.c.transaction_date
     )
     assert result == {"data": [], "total": 0}

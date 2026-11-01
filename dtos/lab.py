@@ -15,6 +15,7 @@ class LaboratoryDTO(BaseModel):
     id: Optional[int] = None
     lab_name: str
     lab_desc: str = None
+    branch_id: Optional[int] = None
 
     class Config:
         from_attributes = True

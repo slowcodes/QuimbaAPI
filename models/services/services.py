@@ -53,10 +53,11 @@ class Bundles(Base, SoftDeleteMixin):
     bundles_desc = Column(String(100))
     discount = Column(Double)
     bundle_type = Column(SqlEnum(BundleStatus), default=BundleStatus.Active)
+    branch_id = Column(Integer, ForeignKey("business_branch.id", ondelete="cascade"))
 
     lab_service_bundle = relationship("LabBundleCollection", back_populates="bundle", uselist=True)
     package_transactions = relationship("PackageTransaction", back_populates="package")
-
+    branch = relationship("BusinessBranch", back_populates="bundles")
 
 class BookingStatus(str, Enum):
     Processing = 'Processing'

@@ -15,6 +15,7 @@ class Business(Base, SoftDeleteMixin):
     rc_number = Column(String(15), nullable=False)
 
     branches = relationship("BusinessBranch", back_populates="business", uselist=True)
+    conf_settings = relationship("ConfSetting", back_populates="business", uselist=True)
 
 
 class BranchType(str, Enum):
@@ -42,9 +43,17 @@ class BusinessBranch(Base, SoftDeleteMixin):
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     business_id = Column(Integer, ForeignKey('business_registry.id'), nullable=False)
+    branch_type = Column(SqlEnum(BranchType), nullable=False, default=BranchType.BranchOffice)
     address = Column(String(100), nullable=True)
     lga_id = Column(Integer, ForeignKey("lga.id", ondelete="cascade"), nullable=True)
     phone = Column(String(15), nullable=True)
     email = Column(String(100), nullable=True)
 
-    business = relationship("Business", back_populates="branches", uselist=True)
+    business = relationship("Business", back_populates="branches", uselist=False)
+    business_users = relationship("BusinessUser", back_populates="business_branch", uselist=True)
+    transactions = relationship("Transaction", back_populates="branch", uselist=True)
+    products = relationship("Product", back_populates="business_branch", uselist=True)
+    bundles = relationship("Bundles", back_populates="branch", uselist=True)
+    pharmacy = relationship("Pharmacy", back_populates="branch", uselist=True)
+    organization = relationship("Organization", back_populates="branch", uselist=False)
+    groups = relationship("UserGroup", back_populates="branch", uselist=True)

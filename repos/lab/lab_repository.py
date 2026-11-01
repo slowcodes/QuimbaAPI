@@ -31,8 +31,12 @@ class LabRepository:
         self.service_repo = ServiceRepository(session)
         self.experiment_repository = ExperimentRepository(session)
 
-    def get_all_labs(self, skip, limit, keyword: Optional[str] = None):
+    def get_all_labs(
+        self, skip, limit, keyword: Optional[str] = None, branch_id: Optional[int] = None
+    ):
         query = self.session.query(Laboratory)
+        if branch_id is not None:
+            query = query.filter(Laboratory.branch_id == branch_id)
         if keyword:
             query = query.filter(Laboratory.lab_name.ilike(f"%{keyword}%"))
         return query.offset(skip).limit(limit).all()
@@ -40,15 +44,27 @@ class LabRepository:
     def get_laboratory_by_id(self, lab_id: int):
         return self.db.query(Laboratory).filter(Laboratory.id == lab_id).first()
 
-    def get_all_labs_groups(self, skip, limit, keyword):
-        if len(keyword) > 0:
-            return dict(data=self.session.query(LabServiceGroup)
-                        .filter(LabServiceGroup.group_name.ilike(f"%{keyword}%"))
-                        .offset(skip).limit(limit).all(),
-                        total=self.get_group_count(keyword))
-        else:
-            return dict(data=self.session.query(LabServiceGroup).offset(skip).limit(limit).all(),
-                        total=self.get_group_count())
+    def get_all_labs_groups(
+        self, skip, limit, keyword, branch_id: Optional[int] = None
+    ):
+        query = self.session.query(LabServiceGroup)
+        if branch_id is not None:
+            query = (
+                query.join(
+                    LabServiceGroupTag,
+                    LabServiceGroupTag.lab_service_group == LabServiceGroup.id,
+                )
+                .join(LabService, LabService.id == LabServiceGroupTag.lab_service_id)
+                .join(Laboratory, Laboratory.id == LabService.lab_id)
+                .filter(Laboratory.branch_id == branch_id)
+            )
+        if keyword:
+            query = query.filter(LabServiceGroup.group_name.ilike(f"%{keyword}%"))
+
+        query = query.distinct()
+        total = query.count()
+        data = query.offset(skip).limit(limit).all()
+        return dict(data=data, total=total)
 
     def soft_delete_lab_service_detail(self, lab_service_id: int) -> bool:
         # implement soft
@@ -78,13 +94,24 @@ class LabRepository:
                 len(keyword) > 0) else self.session.query(
             LabServiceGroup).count()
 
-    def get_lab_services(self, skip, limit, lab_id: int, keyword, ignore_disabled_visibility: bool = True):
+    def get_lab_services(
+            self, skip, limit, lab_id: int, keyword, branch_id: int,
+            ignore_disabled_visibility: bool = True
+    ):
         search_keyword = (keyword or "").strip()
-        query = self.session.query(LabService).filter(LabService.deleted_at.is_(None))
+        query = (
+            self.session.query(LabService)
+            .join(Laboratory, Laboratory.id == LabService.lab_id)
+            .filter(
+                LabService.deleted_at.is_(None),
+                Laboratory.branch_id == branch_id,
+            )
+        )
 
         if ignore_disabled_visibility:
-            query = query.join(BusinessServices, BusinessServices.service_id == LabService.service_id).filter(
-                BusinessServices.visibility != StoreVisibility.Disabled
+            query = (
+                query.join(BusinessServices, BusinessServices.service_id == LabService.service_id)
+                .filter(BusinessServices.visibility != StoreVisibility.Disabled)
             )
 
         # Add conditions based on lab_id
@@ -93,7 +120,7 @@ class LabRepository:
 
         # Apply search keyword if any
         if len(search_keyword.replace(' ', '')) > 2:
-            query = query.join(Laboratory, Laboratory.id == LabService.lab_id).filter(
+            query = query.filter(
                 or_(
                     LabService.lab_service_name.ilike(f"%{search_keyword}%"),
                     Laboratory.lab_name.ilike(f"%{search_keyword}%")
@@ -251,8 +278,15 @@ class LabRepository:
             logger.exception("Error updating lab service %s", lab_service_id)
             raise HTTPException(status_code=500, detail="An error occurred while updating the lab service")
 
-    def add_lab_services(self, laboratory_service: LaboratoryServiceDetailDTO):
+    def add_lab_services(self, laboratory_service: LaboratoryServiceDetailDTO, branch_id: int):
         try:
+            laboratory = self.session.query(Laboratory).filter(
+                Laboratory.id == laboratory_service.lab_id,
+                Laboratory.branch_id == branch_id,
+            ).first()
+            if laboratory is None:
+                raise HTTPException(status_code=404, detail="Laboratory not found for this branch")
+
             new_price_code = PriceCodeDTO(
                 service_price=laboratory_service.price,
                 discount=laboratory_service.discount
@@ -344,7 +378,8 @@ class LabRepository:
         if counter <= 0:
             new_lab = Laboratory(
                 lab_name=lab.lab_name,
-                lab_desc=lab.lab_desc
+                lab_desc=lab.lab_desc,
+                branch_id=lab.branch_id,
             )
             self.session.add(new_lab)
             self.session.commit()
@@ -364,6 +399,8 @@ class LabRepository:
                 labx.lab_name = lab.lab_name
             if lab.lab_desc:
                 labx.lab_desc = lab.lab_desc
+            if lab.branch_id is not None:
+                labx.branch_id = lab.branch_id
 
             self.session.commit()
             return True  # Indicate success

@@ -60,10 +60,18 @@ class DrugRepository(BaseRepository):
             )
         return response
 
-    def get_all(self, skip: int = 0, limit: int = 100, include_deleted: bool = False) -> List[Drug]:
-        query = self.session.query(Drug)
+    def get_all(
+        self,
+        skip: int = 0,
+        limit: int = 100,
+        include_deleted: bool = False,
+        branch_id: Optional[int] = None,
+    ) -> List[Drug]:
+        query = self.session.query(Drug).join(Product, Drug.product_id == Product.id)
         if not include_deleted:
             query = query.filter(Drug.is_deleted == False)
+        if branch_id is not None:
+            query = query.filter(Product.branch_id == branch_id)
         count = query.count()
         drugs = query.offset(skip).limit(limit).all()
 

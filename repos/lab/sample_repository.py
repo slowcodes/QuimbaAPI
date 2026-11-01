@@ -1,5 +1,5 @@
 import traceback
-from typing import List
+from typing import List, Optional
 
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session, joinedload
@@ -8,7 +8,15 @@ from dtos.all import DataResponseDTO
 from dtos.lab import CollectedSamplesDTO, LabServicesQueueDTO, CollectedSamplesCreateDTO
 from models.auth import User
 from models.client import Person, Client
-from models.lab.lab import CollectedSamples, LabService, LabServicesQueue, QueueStatus, SampleType, SampleResult
+from models.lab.lab import (
+    CollectedSamples,
+    Laboratory,
+    LabService,
+    LabServicesQueue,
+    QueueStatus,
+    SampleType,
+    SampleResult,
+)
 from models.services.services import ServiceBookingDetail, ServiceBooking, BusinessServices
 import datetime
 
@@ -70,7 +78,8 @@ class CollectedSamplesRepository(BaseRepository):
             booking_id: int = 0,
             date_filter: dict = None,
             search_keyword: str = None,
-            client_id: int = 0
+            client_id: int = 0,
+            branch_id: Optional[int] = None,
     ) -> DataResponseDTO[CollectedSamplesDTO]:
         """
             Retrieve collected samples from the database with optional filtering, searching, and pagination.
@@ -100,8 +109,13 @@ class CollectedSamplesRepository(BaseRepository):
         )
 
         # --- Filter: Lab ID ---
-        if lab_id:
-            query = query.join(LabService, LabService.id == LabServicesQueue.lab_service_id).filter(LabService.lab_id == lab_id)
+        if lab_id or branch_id is not None:
+            query = query.join(LabService, LabService.id == LabServicesQueue.lab_service_id)
+            if branch_id is not None:
+                query = query.join(Laboratory, Laboratory.id == LabService.lab_id)
+                query = query.filter(Laboratory.branch_id == branch_id)
+            if lab_id:
+                query = query.filter(LabService.lab_id == lab_id)
 
         # --- Filter: Booking ID ---
         if booking_id:

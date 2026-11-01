@@ -1,5 +1,6 @@
 from enum import Enum
-from sqlalchemy import Column, Integer, String, Enum as SqlEnum
+from sqlalchemy import Column, Integer, String, Enum as SqlEnum, ForeignKey
+from sqlalchemy.orm import relationship
 
 from db import Base
 from models.mixins import SoftDeleteMixin
@@ -29,3 +30,7 @@ class ConfSetting(Base, SoftDeleteMixin):
     data_type = Column(SqlEnum(DataType), nullable=False)
     param_value = Column(String(200))
     ui_control_type = Column(SqlEnum(UIControlType), default=UIControlType.TextField)
+    business_id = Column(Integer, ForeignKey("business_registry.id", ondelete="cascade"))
+
+    business = relationship("Business", back_populates="conf_settings", uselist=False)
+

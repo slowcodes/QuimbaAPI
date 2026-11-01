@@ -4,7 +4,7 @@ import base64
 
 import httpx
 from email_validator import EmailNotValidError, validate_email
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from sqlalchemy.orm import Session
 from datetime import datetime
 from pathlib import Path
@@ -103,7 +103,7 @@ def create_sample_result(result: SampleResultDTO,
 
 
 @result_router.get("/sample-results/")
-def read_sample_results(limit: int = 15, skip: int = 0,
+def read_sample_results(branch_id: int = Query(...), limit: int = 15, skip: int = 0,
                         lab_id: int = 0, search_text: Optional[str] = None,
                         start_date: Optional[datetime] = None,
                         last_date: Optional[datetime] = None,
@@ -117,7 +117,9 @@ def read_sample_results(limit: int = 15, skip: int = 0,
         "last_date": last_date,
         "status": date_filter_status
     }
-    sample_results = repo.get_all_sample_results(limit, skip, lab_id, search_text, date_filter, client_id)
+    sample_results = repo.get_all_sample_results(
+        limit, skip, lab_id, search_text, date_filter, client_id, branch_id=branch_id
+    )
 
     if sample_results is None:
         raise HTTPException(status_code=404, detail="No results found")
@@ -169,7 +171,7 @@ def read_sample_result(result_id: int, repo: ResultRepository = Depends(sample_r
 
 
 @result_router.get("/sample-results/collate-result-by-queue/")
-def collate_result_by_queue(limit: int = 15, skip: int = 0,
+def collate_result_by_queue(branch_id: int = Query(...), limit: int = 15, skip: int = 0,
                             lab_id: int = 0, search_text: str = '', client_id: int = 0,
                             start_date: datetime = None, last_date: datetime = None, date_filter_status: str = '',
                             repo: ResultRepository = Depends(sample_result_repo), *,
@@ -185,7 +187,8 @@ def collate_result_by_queue(limit: int = 15, skip: int = 0,
                                                 lab_id,
                                                 search_text,
                                                 client_id,
-                                                date_filter)
+                                                date_filter,
+                                                branch_id=branch_id)
     if results is None:
         raise HTTPException(status_code=404, detail="No results found")
     return results

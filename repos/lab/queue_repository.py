@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -88,16 +88,23 @@ class QueueRepository:
         client_id: int = 0,
         search_text: str = "",
         lab_service_id: int = 0,
+        branch_id: Optional[int] = None,
     ):
 
         base_query = self.db_session.query(LabServicesQueue)
-        needs_lab_service = lab_id != 0 or lab_service_id != 0 or bool(search_text)
+        needs_lab_service = (
+            lab_id != 0 or lab_service_id != 0 or branch_id is not None or bool(search_text)
+        )
         needs_booking = client_id != 0 or booking_id != 0 or bool(search_text)
 
         if needs_lab_service:
             base_query = base_query.join(LabService, LabServicesQueue.lab_service_id == LabService.id)
+            if lab_id != 0 or branch_id is not None:
+                base_query = base_query.join(Laboratory, Laboratory.id == LabService.lab_id)
             if lab_id != 0:
-                base_query = base_query.join(Laboratory, Laboratory.id == LabService.lab_id).filter(Laboratory.id == lab_id)
+                base_query = base_query.filter(Laboratory.id == lab_id)
+            if branch_id is not None:
+                base_query = base_query.filter(Laboratory.branch_id == branch_id)
             if lab_service_id != 0:
                 base_query = base_query.filter(LabService.id == lab_service_id)
 

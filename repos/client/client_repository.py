@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from dtos.all import DataResponseDTO
 from dtos.people import ClientDTO, OrganisationDTO, LocalityDTO, OccupationDTO, encode_client_photo
 from models.auth import AccountStatus, User
-from models.client import Client, Occupation, Lga, State, OrganizationPeople, Organization, Person
+from models.client import BusinessClient, Client, Occupation, Lga, State, OrganizationPeople, Organization, Person
 import logging
 from datetime import datetime
 
@@ -213,13 +213,14 @@ class ClientRepository:
 
     logger = logging.getLogger(__name__)
 
-    def get_all_client(self, skip: int, limit: int, keyword: str = '') -> Dict[str, Any]:
+    def get_all_client(self, skip: int, limit: int, keyword: str, branch_id: int) -> Dict[str, Any]:
         """
         Retrieve a list of clients with optional filtering and pagination.
 
         :param skip: Number of records to skip (for pagination).
         :param limit: Maximum number of records to return (for pagination).
         :param keyword: Optional keyword to filter clients by first name, last name, phone, or date of birth.
+        :param branch_id: Business branch whose associated clients should be returned.
         :return: A dictionary containing the list of clients and the total count.
         """
         try:
@@ -227,6 +228,15 @@ class ClientRepository:
             query = (
                 self.session.query(Client)
                 .join(Person, Person.id == Client.person_id)
+                .filter(
+                    Client.id.in_(
+                        self.session.query(BusinessClient.client_id)
+                        .filter(
+                            BusinessClient.business_branch_id == branch_id,
+                            BusinessClient.is_deleted.is_(False),
+                        )
+                    )
+                )
                 .options(
                     joinedload(Client.person),
                     joinedload(Client.occupation),

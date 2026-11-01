@@ -125,6 +125,16 @@ class Client(Base, SoftDeleteMixin):
     privacy_settings = relationship("Privacy", back_populates="client", cascade="all, delete-orphan")
     # referral = relationship("OrganizationPeople", back_populates="client")
 
+class BusinessClient(Base, SoftDeleteMixin):
+    __tablename__ = "business_client"
+
+    id = Column(Integer, primary_key=True, index=True)
+    client_id = Column(Integer, ForeignKey("client.id", ondelete="cascade"))
+    business_branch_id = Column(Integer, ForeignKey("business_branch.id", ondelete="cascade"))
+
+    client = relationship("Client")
+    business_branch = relationship("BusinessBranch")
+
 
 class LifestyleCategory(Enum):
     personal_medical_history = "personal_medical_history"
@@ -224,12 +234,13 @@ class Organization(Base):
     address = Column(String(50), nullable=True)
     lga_id = Column(Integer, ForeignKey("lga.id", ondelete="cascade"))
     deleted_at = Column(DateTime, nullable=True)  # Soft delete field
+    branch_id = Column(Integer, ForeignKey("business_branch.id", ondelete="cascade"), nullable=True)
 
     lga = relationship("Lga", back_populates="organization")
     organization_people = relationship("OrganizationPeople", back_populates="organization",
                                        cascade="all, delete")
     pharmacy = relationship("Pharmacy", back_populates="company", uselist=False, cascade="all, delete")
-
+    branch = relationship("BusinessBranch", back_populates="organization", uselist=False, cascade="all, delete")
 
 class Occupation(Base):
     __tablename__ = "client_occupation"

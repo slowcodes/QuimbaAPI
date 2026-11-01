@@ -17,6 +17,7 @@ class Laboratory(Base):
     id = Column(Integer, primary_key=True, index=True)
     lab_name = Column(String(100), nullable=False, unique=True)
     lab_desc = Column(String(200))
+    branch_id = Column(Integer, ForeignKey("business_branch.id", ondelete="cascade"))
 
     lab_service = relationship('LabService', back_populates="laboratory", uselist=True)
     __table_args__ = (UniqueConstraint("lab_name", name="uq_lab_name"),)

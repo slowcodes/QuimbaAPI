@@ -31,13 +31,14 @@ def create_drug(
 
 @drug_router.get("/")
 def read_drugs(
+        branch_id: int = Query(...),
         skip: int = 0,
         limit: int = 100,
         include_deleted: bool = False,
         repo: DrugRepository = Depends(get_drug_repository),*, 
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
-    drugs = repo.get_all(include_deleted=include_deleted)
+    drugs = repo.get_all(include_deleted=include_deleted, branch_id=branch_id)
     return {'data': drugs[skip: skip + limit], 'total': len(drugs)}
 
 

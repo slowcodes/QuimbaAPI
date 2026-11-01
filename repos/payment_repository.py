@@ -211,7 +211,8 @@ class PaymentRepository:
         return query
 
     def get_payments(self, limit=20, skip=0, transaction_type: str = None, client_id=0,
-                     start_date: str = '', last_date: str = '', date_filter_status: str = ''):
+                     start_date: str = '', last_date: str = '', date_filter_status: str = '',
+                     *, branch_id: int):
 
         # Base query
         rs = self.db_session.query(Payments)
@@ -222,6 +223,9 @@ class PaymentRepository:
             if not joined_transaction:
                 rs = rs.join(Transaction, Payments.transaction_id == Transaction.id)
                 joined_transaction = True
+
+        join_transaction()
+        rs = rs.filter(Transaction.business_branch_id == branch_id)
 
         if transaction_type:
             try:

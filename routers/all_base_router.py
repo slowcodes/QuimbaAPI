@@ -1,4 +1,5 @@
 from routers.business_service_router import business_service_router
+from routers.business_router import business_router
 from routers.client.client_router import client_router
 from routers.client.notification_router import notification_router
 from routers.client.organisation_router import org_router
@@ -32,6 +33,7 @@ base_routers = [
     user_notification_router,
     consultation_router,
     business_service_router,
+    business_router,
     ward_router,
     bed_router,
     room_router,

@@ -1,7 +1,7 @@
 import json
-from typing import Annotated
+from typing import Annotated, Optional
 
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Query
 from fastapi.encoders import jsonable_encoder
 from starlette import status
 from starlette.responses import JSONResponse
@@ -76,14 +76,14 @@ def update_consultant(consultant: ConsultantCreateDTO, repo: ConsultantRepositor
 
 
 @consultation_router.get("/consultation/consultants", response_model=List[ConsultantDTO], tags=["Consultants"])
-def get_consultants(skip: int = 0, limit: int = 100,
+def get_consultants(branch_id: int = Query(...), skip: int = 0, limit: int = 100,
                     repo: ConsultantRepository = Depends(get_consultant_repository),*, 
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
     """
     Get a list of consultants with optional pagination.
     """
-    return repo.get_consultants(skip=skip, limit=limit)
+    return repo.get_consultants(skip=skip, limit=limit, branch_id=branch_id)
 
 
 @consultation_router.get("/consultation/consultant/", response_model=ConsultantDTO | None, tags=["Consultants"])
@@ -210,10 +210,16 @@ def get_consultation_booking(queue_id: int, refresh: int = 0,
 
 
 @consultation_router.get("/consultation/consultant/queue/", response_model=List[ConsultationQueueDTO])
-def get_consultation_booking(consultant_id: int = 0, client_id=0, start_date='',
-                             last_date='', status: str = QueueStatus.Processed, in_hour_id: int = 0,
-                             repo: ConsultantRepository = Depends(get_consultant_repository),*, 
-    current_user: Annotated[UserDTO, Depends(get_current_active_user)]
+def get_consultation_booking(
+        consultant_id: int = 0,
+        client_id=0,
+        start_date='',
+        last_date='',
+        status: str = QueueStatus.Processed,
+        in_hour_id: int = 0,
+        branch_id: int = Query(...),
+        repo: ConsultantRepository = Depends(get_consultant_repository),*,
+        current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
     if consultant_id == 0:
         consultant = repo.get_consultant_by_user_id(current_user.id)
@@ -225,7 +231,8 @@ def get_consultation_booking(consultant_id: int = 0, client_id=0, start_date='',
         start_date,
         last_date,
         in_hour_id,
-        status
+        status,
+        branch_id
     )
 
 
@@ -339,6 +346,7 @@ def get_consultation(
                          )
 def get_consultation_case_files(
         privileged_user: Annotated[UserDTO, Depends(require_access_privilege(14))],
+        branch_id: int = Query(...),
         client_id: int = 0,
         limit: int = 100,
         skip: int = 0,
@@ -352,7 +360,8 @@ def get_consultation_case_files(
         consultation_type=consultation_type,
         limit=limit,
         skip=skip,
-        case_status=case_status
+        case_status=case_status,
+        branch_id=branch_id,
     )
 
     if not case_files:

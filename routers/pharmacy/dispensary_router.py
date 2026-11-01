@@ -1,6 +1,6 @@
 from typing import Optional, List, Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from datetime import datetime
 
@@ -41,7 +41,8 @@ def read_dispensed_drugs(
 
 
 @dispensary_router.get("/prescription/dispensed/")
-def get_dispensed_prescription(skip: int = 0,
+def get_dispensed_prescription(branch_id: int = Query(...),
+                               skip: int = 0,
                                limit: int = 10,
                                client_id: Optional[int] = None,
                                start_date: Optional[datetime] = None,
@@ -55,6 +56,7 @@ def get_dispensed_prescription(skip: int = 0,
         limit=limit,
         start_date=start_date,
         last_date=last_date,
+        branch_id=branch_id,
     )
 
 

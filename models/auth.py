@@ -45,6 +45,7 @@ class User(Base):
     consultant_specialist = relationship("Specialist", back_populates="user")
     person = relationship("Person", back_populates="user", uselist=False)
     transactions = relationship("Transaction", back_populates="user")
+    business_user = relationship("BusinessUser", back_populates="user", uselist=True)
     #
     # @property
     # def status(self):
@@ -102,6 +103,10 @@ class UserGroup(Base):
     group_name = Column(String(30))
     group_desc = Column(String(50))
     created_at = Column(DateTime, default=datetime.date.today())
+    branch_id = Column(Integer, ForeignKey("business_branch.id", ondelete="cascade"))
+
+    branch = relationship("BusinessBranch", back_populates="groups")
+
 
 
 class UserGroupMember(Base):

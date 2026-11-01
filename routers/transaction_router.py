@@ -41,10 +41,11 @@ def payment_repo(db: Session = Depends(get_db)) -> PaymentRepository:
 
 @transaction_router.get("/")
 def get_transaction(transaction_id: int,
+                    branch_id: int,
                     current_user: Annotated[UserDTO, Depends(get_current_active_user)],
                     repo: TransactionRepository = Depends(transaction_repo),
                     ):
-    ftd = jsonable_encoder(repo.get_by_id(transaction_id))
+    ftd = jsonable_encoder(repo.get_by_id(transaction_id, branch_id=branch_id))
     if ftd is not None:
         return JSONResponse(status_code=status.HTTP_200_OK,
                             content={'data': ftd, 'error': False, 'msg': 'Transaction fetched successfully'})
@@ -54,21 +55,27 @@ def get_transaction(transaction_id: int,
 
 @transaction_router.get("/lab_service/{lab_service_id}")
 def get_transaction_by_lab_service(lab_service_id: int,
+                                branch_id: int,
                                 # current_user: Annotated[UserDTO, Depends(get_current_active_user)],
                                 repo: TransactionRepository = Depends(transaction_repo),
                                 start_date: str = '', last_date: str = '',
                                 ):
-    return repo.get_lab_service_transactions_by_lab_id(lab_service_id, start_date, last_date)
+    return repo.get_lab_service_transactions_by_lab_id(
+        lab_service_id, start_date, last_date, branch_id=branch_id
+    )
 
 
 @transaction_router.get("/open")
 def get_open_transactions(
         # transaction_type: TransactionType = TransactionType.All,
+        branch_id: int,
         limit: int = 100, skip: int = 0,
         repo: TransactionRepository = Depends(transaction_repo),*, 
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
-    open_transactions = repo.get_clients_with_open_transactions(limit=limit, skip=skip)
+    open_transactions = repo.get_clients_with_open_transactions(
+        limit=limit, skip=skip, branch_id=branch_id
+    )
     return open_transactions
 
 
@@ -85,11 +92,12 @@ def add_transaction_package(
 
 
 @transaction_router.post('/')
-def add_booking(tc: TransactionCreateDTO,
+def add_transaction(tc: TransactionCreateDTO,
+
                 current_user: Annotated[UserDTO, Depends(get_current_active_user)],
                 repo: TransactionRepository = Depends(transaction_repo),
                 ref_repo: ReferralRepository = Depends(referral_repository)):
-    txn = repo.create_transaction(tc.discount, current_user.id)
+    txn = repo.create_transaction(tc.discount, current_user.id, branch_id=tc.branch_id)
 
     if tc.referral_id != 0:
         ref = ReferredTransactionDTO(
@@ -102,7 +110,7 @@ def add_booking(tc: TransactionCreateDTO,
 
 
 @transaction_router.get("/{path}")
-def read_transactions(path: str, limit: int = 15, skip: int = 0,
+def read_transactions(path: str, branch_id: int, limit: int = 15, skip: int = 0,
                       booking_status: BookingStatus | None = None,
                       lab_id: int = 0, search_text: str = '',
                       client_id: int = 0,
@@ -131,14 +139,15 @@ def read_transactions(path: str, limit: int = 15, skip: int = 0,
             client_id=client_id,
             booking_status=booking_status,
             search_text=search_text,
-            user_id=user_id
+            user_id=user_id,
+            branch_id=branch_id,
         )
     elif path == 'consultation':
-        results = repo.get_all_consultation()
+        results = repo.get_all_consultation(branch_id=branch_id)
     elif path == 'dispensaries':
-        results = repo.get_all_dispensaries()
+        results = repo.get_all_dispensaries(branch_id=branch_id)
     elif path == 'enrollments':
-        results = repo.get_all_enrollment()
+        results = repo.get_all_enrollment(branch_id=branch_id)
     elif path == 'all':
         results = repo.get_all(
             date_filter=date_filter,
@@ -146,13 +155,17 @@ def read_transactions(path: str, limit: int = 15, skip: int = 0,
             limit=limit,
             client_id=client_id,
             booking_status=booking_status,
-            user_id=user_id
+            user_id=user_id,
+            branch_id=branch_id,
         )
     elif path == 'referred':
         ref_id = None if only_referred_transactions == 0 else only_referred_transactions
-        results = repo.get_all(date_filter, skip, limit, True, ref_id, booking_status=booking_status, user_id=user_id)
+        results = repo.get_all(
+            date_filter, skip, limit, True, ref_id,
+            booking_status=booking_status, user_id=user_id, branch_id=branch_id
+        )
     else:
-        results = repo.get_all()
+        results = repo.get_all(branch_id=branch_id)
         # all_trx = [sales_services_repo.get_full_transaction_details(trx.id) for trx in results['data']]
         # result = {'data': all_trx, 'total': tx['total']}
 
@@ -265,7 +278,8 @@ def get_payments(limit: int = 15, skip: int = 0,
                  transaction_type: str = None,
                  client_id: int = 0, start_date: str = '', last_date: str = '', date_filter_status: str = '',
                  repo: PaymentRepository = Depends(payment_repo),*, 
+                 branch_id: int,
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
     return repo.get_payments(limit, skip, transaction_type, client_id,
-                             start_date, last_date, date_filter_status)
+                             start_date, last_date, date_filter_status, branch_id=branch_id)

@@ -19,9 +19,11 @@ class SupplyRepository(BaseRepository):
         self.transaction_repository = TransactionRepository(db)
         self.drug_repository = DrugRepository(db)
 
-    def process_supply(self, supply: SupplyDTO):
+    def process_supply(self, supply: SupplyDTO, user_id: int, branch_id: int):
         try:
-            transaction = self.transaction_repository.create_transaction(supply.discount)
+            transaction = self.transaction_repository.create_transaction(
+                supply.discount, user_id=user_id, branch_id=branch_id
+            )
 
             supply_data = self.add(
                 Supply(

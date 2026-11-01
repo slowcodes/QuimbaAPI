@@ -1,5 +1,5 @@
 from typing import Annotated
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from security.dependencies import get_current_active_user
 from sqlalchemy.orm import Session
 
@@ -17,10 +17,12 @@ def get_org_repository(db: Session = Depends(get_db)) -> OrganizationRepository:
 
 
 @org_router.get('/api/resources/registered-orgs/', tags=['Organization', 'Resources'])
-def get_registered_orgs(skip: int = 0, limit: int = 100, org_type: OrgType = OrgType.Others, repo: OrganizationRepository = Depends(get_org_repository),*, 
+def get_registered_orgs(skip: int = 0, limit: int = 100, org_type: OrgType = OrgType.Others,
+                        branch_id: int = Query(...),
+                        repo: OrganizationRepository = Depends(get_org_repository),*,
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
-    return repo.get_registered_orgs(limit, skip, org_type)
+    return repo.get_registered_orgs(limit, skip, org_type, branch_id)
 
 
 @org_router.post('/api/resources/registered-orgs/', tags=['Organization', 'Resources'])

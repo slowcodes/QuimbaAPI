@@ -1,13 +1,14 @@
 from datetime import timedelta, datetime
 from typing import List, Optional
 
-from sqlalchemy import and_, cast, DateTime
+from sqlalchemy import and_, cast, DateTime, select
 from sqlalchemy.orm import Session, selectinload
 
 from dtos.consultant import BaseCaseDTO, ConsultationQueueDTO
 from dtos.consultation import SymptomDTO, ClinicalExaminationDTO, PresentingSymptomDTO, ConsultantDTO, \
     InHoursDTO, SpecialismDTO, ConsultantCreateDTO
 from dtos.services import PriceCodeDTO
+from models.auth import BusinessUser
 from models.consultation import Symptom, ClinicalExamination, PresentingSymptom, Specialist, Specialism, \
     SpecialistSpecialization, InHours, InHourFrequency, ConsultationQueue, InternalSystems, Consultations
 from models.lab.lab import QueueStatus
@@ -194,10 +195,11 @@ class ConsultantRepository:
             start_date: Optional[str] = None,
             last_date: Optional[str] = None,
             in_hour_id: int = 0,
-            status: Optional[str] = None
+            status: Optional[str] = None,
+            branch_id: Optional[int] = None
     ) -> List[ConsultationQueueDTO]:
         """
-        Retrieve consultation queue entries filtered by consultant, client, date range, schedule, and status.
+        Retrieve consultation queue entries filtered by consultant, branch, client, date range, schedule, and status.
         """
 
         # Base query
@@ -208,6 +210,15 @@ class ConsultantRepository:
 
         if consultant_id:
             filters.append(InHours.specialist_id == consultant_id)
+
+        if branch_id is not None:
+            filters.append(
+                Specialist.user_id.in_(
+                    select(BusinessUser.user_id).where(
+                        BusinessUser.business_branch_id == branch_id
+                    )
+                )
+            )
 
         if client_id:
             # Assuming ConsultationQueue links to ServiceBookingDetail -> ServiceBooking -> Client
@@ -463,8 +474,19 @@ class ConsultantRepository:
             return ConsultantDTO.from_orm(consultant)
         return None
 
-    def get_consultants(self, skip: int = 0, limit: int = 100) -> List[ConsultantDTO]:
-        query = self.db.query(Specialist).offset(skip).limit(limit).all()
+    def get_consultants(
+        self, skip: int = 0, limit: int = 100, branch_id: Optional[int] = None
+    ) -> List[ConsultantDTO]:
+        query = self.db.query(Specialist)
+        if branch_id is not None:
+            query = query.filter(
+                Specialist.user_id.in_(
+                    select(BusinessUser.user_id).where(
+                        BusinessUser.business_branch_id == branch_id
+                    )
+                )
+            )
+        query = query.offset(skip).limit(limit).all()
         return [ConsultantDTO.from_orm(consultant) for consultant in query]
 
     def get_consultation_queue_by_id(self, queue_id: int):

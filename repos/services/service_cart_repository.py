@@ -10,6 +10,7 @@ from dtos.service_dtos.client_cart_service import ClientServiceCartDTO, ClientSe
     ClientServiceCartDetailDTO, ProcessedCartDTO
 from models.services.service_cart import ClientServiceCart, ClientServiceCartPackage, ClientServiceCartDetail
 from models.services.services import BookingType, BookingStatus
+from models.transaction import Transaction
 from repos.lab.lab_repository import LabRepository
 
 
@@ -26,6 +27,7 @@ class ServiceCartRepository:
         start_date: Optional[str] = None,
         last_date: Optional[str] = None,
         cart_status: Optional[str] = None,
+        branch_id: Optional[int] = None,
     ) -> list[ClientServiceCartDTO]:
         """
         Fetches a list of service carts for a specific client with pagination.
@@ -34,6 +36,11 @@ class ServiceCartRepository:
             query = self.db.query(ClientServiceCart)  # Ensure the model is registered
             if client_id:
                 query = query.filter(ClientServiceCart.client_id == client_id)
+            if branch_id is not None:
+                query = query.join(
+                    Transaction,
+                    ClientServiceCart.transaction_id == Transaction.id,
+                ).filter(Transaction.business_branch_id == branch_id)
             if start_date and last_date and len(start_date) >= 8 and len(last_date) >= 8:
                 query = query.filter(ClientServiceCart.created_at.between(start_date, last_date))
             elif start_date and len(start_date) >= 8:

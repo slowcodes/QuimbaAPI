@@ -20,10 +20,10 @@ def supply_repository(db: Session = Depends(get_db)):
 @supply_router.post("/", status_code=status.HTTP_201_CREATED)
 def create_supply(
     # current_user: Annotated[UserDTO, Depends(get_current_active_user())],
-    supply: SupplyDTO, repo: SupplyRepository = Depends(supply_repository),*, 
+    supply: SupplyDTO, branch_id: int, repo: SupplyRepository = Depends(supply_repository),*, 
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
-    instock = repo.process_supply(supply)
+    instock = repo.process_supply(supply, user_id=current_user.id, branch_id=branch_id)
     return supply
 
 

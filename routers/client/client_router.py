@@ -29,12 +29,13 @@ def get_client_privacy_repository(db: Session = Depends(get_db)) -> ClientPrivac
 @client_router.get('/api/clients/', tags=['Clients'])
 async def get_all_clients(skip: int = 0,
                     limit: int = 20, keyword: str = '', refresh: int = 0,
-                    repo: ClientRepository = Depends(get_client_repository),*, 
+                    repo: ClientRepository = Depends(get_client_repository), *,
+                    branch_id: int,
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
 
     redis = get_redis_client()
-    cache_key = f"clients:{skip}:{limit}:{keyword}"
+    cache_key = f"clients:{branch_id}:{skip}:{limit}:{keyword}"
     cached_clients = redis.get(cache_key)
     # cached_clients = decode_bytes(cached_clients)
 
@@ -45,7 +46,7 @@ async def get_all_clients(skip: int = 0,
         cached_clients = json.loads(cached_clients)
         return JSONResponse(status_code=status.HTTP_200_OK, content=cached_clients)
 
-    data = repo.get_all_client(skip, limit, keyword)
+    data = repo.get_all_client(skip, limit, keyword, branch_id)
     safe_data = jsonable_encoder(data)
     redis.set(cache_key, json.dumps(safe_data), ex=300)  # Cache for 5 minutes
     # return JSONResponse(status_code=status.HTTP_200_OK, content=data)
@@ -163,4 +164,3 @@ def get_occupations(repo: ClientRepository = Depends(get_client_repository),*,
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
     return repo.get_occupations()
-

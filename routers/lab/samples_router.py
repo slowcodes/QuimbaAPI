@@ -1,6 +1,6 @@
 import json
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Query, HTTPException
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy.orm import Session
 from typing import List, Annotated
@@ -97,7 +97,8 @@ def create_collected_sample(
 
 
 @sample_collection_router.get("/")  # response_model=List[CollectedSamplesDTO]
-def get_collected_samples(skip: int = 0, limit: int = 20, lab_id: int = 0, booking_id: int = 0,
+def get_collected_samples(branch_id: int = Query(...), skip: int = 0, limit: int = 20,
+                          lab_id: int = 0, booking_id: int = 0,
                           start_date: str = None, last_date: str = None, status: QueueStatus = QueueStatus.Processing,
                           search_keyword: str = None, refresh: int = 0, client_id: int = 0,
                           repo: CollectedSamplesRepository = Depends(get_repository),*, 
@@ -109,7 +110,7 @@ def get_collected_samples(skip: int = 0, limit: int = 20, lab_id: int = 0, booki
         'status': status
     }
     redis = get_redis_client()
-    cache_key = f"{COLLECTED_SAMPLES_CACHE_PREFIX}:{skip}:{limit}:{lab_id}:{booking_id}:{start_date}:{last_date}:{status}:{search_keyword}:{client_id}"
+    cache_key = f"{COLLECTED_SAMPLES_CACHE_PREFIX}:{skip}:{limit}:{lab_id}:{booking_id}:{start_date}:{last_date}:{status}:{search_keyword}:{client_id}:{branch_id}"
     cached_samples = redis.get(cache_key)
 
     if cached_samples and refresh == 0:
@@ -119,7 +120,9 @@ def get_collected_samples(skip: int = 0, limit: int = 20, lab_id: int = 0, booki
         )
         return JSONResponse(status_code=HTTP_200_OK, content=samples)
 
-    data = repo.get_collected_samples(skip, limit, lab_id, booking_id, date_filter, search_keyword, client_id)
+    data = repo.get_collected_samples(
+        skip, limit, lab_id, booking_id, date_filter, search_keyword, client_id, branch_id
+    )
     safe_data = jsonable_encoder(data)
     redis.set(cache_key, json.dumps(safe_data), ex=300)
     return data

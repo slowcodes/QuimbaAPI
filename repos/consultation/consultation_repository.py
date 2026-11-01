@@ -2,6 +2,7 @@
 import json
 from datetime import datetime, timedelta
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 from typing import List, Optional
 
@@ -12,8 +13,10 @@ from dtos.consultation import PresentingSymptomDTO, ClinicalExaminationDTO, InHo
 from dtos.pharmacy.prescription import PrescriptionDTO, PrescriptionDetailDTO
 from dtos.service_dtos.client_cart_service import AppointmentData, ClientConsultationBookingCartDTO
 from dtos.services import PriceCodeDTO, BusinessServiceDTO, ServiceBookingDTO, ServiceBookingDetailDTO
+from models.auth import BusinessUser
 from models.consultation import Consultations, ClinicalExamination, ConsultationClinicalExamination, PresentingSymptom, \
-    ConsultationRoS, ConsultationQueue, ConsultationPrescription, ConsultationHierarchy, InHours, ConsultationType
+    ConsultationRoS, ConsultationQueue, ConsultationPrescription, ConsultationHierarchy, InHours, ConsultationType, \
+    Specialist
 from models.lab.lab import QueueStatus
 from models.pharmacy import Prescription, PrescriptionDetail
 from models.services.service_cart import ClientConsultationBookingCart
@@ -416,6 +419,7 @@ class ConsultationsRepository:
             case_status: str,
             client_id: int = 0,
             consultation_type: ConsultationType = ConsultationType.base_case,
+            branch_id: Optional[int] = None,
             ) -> List[ConsultationDTO]:
 
         query = (
@@ -436,6 +440,15 @@ class ConsultationsRepository:
         # Filter by case status
         if case_status:
             query = query.filter(Consultations.case_status == case_status)
+
+        if branch_id is not None:
+            query = query.join(Specialist, Consultations.created_by == Specialist.id).filter(
+                Specialist.user_id.in_(
+                    select(BusinessUser.user_id).where(
+                        BusinessUser.business_branch_id == branch_id
+                    )
+                )
+            )
 
         # Filter by client_id (through the booking chain)
         if client_id:

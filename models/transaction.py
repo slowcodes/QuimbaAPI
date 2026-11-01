@@ -34,6 +34,7 @@ class Transaction(Base, SoftDeleteMixin):
     transaction_time = Column(DateTime, default=datetime.datetime.utcnow)
     discount = Column(Float)  # float is recommended against double
     transaction_status = Column(SqlEnum(TransactionType), default=TransactionType.Open)
+    business_branch_id = Column(Integer, ForeignKey("business_branch.id", ondelete="cascade"))
 
     # sales = relationship("BusinessSales", back_populates="transaction")
     client_service_carts = relationship("ClientServiceCart", back_populates="transaction")
@@ -43,6 +44,7 @@ class Transaction(Base, SoftDeleteMixin):
     user = relationship("User", back_populates="transactions")
     referred_transaction = relationship("ReferredTransaction", back_populates="transaction", uselist=False)
     package_transactions = relationship("PackageTransaction", back_populates="transaction",  uselist=True)
+    branch = relationship("BusinessBranch", back_populates="transactions")
 
 class PaymentMethod(str, Enum):
     PoS = 'PoS'

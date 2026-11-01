@@ -90,9 +90,10 @@ async def read_users_me(
 @security_router.get("/users")
 async def get_all_user(skip: int = 0, limit: int = 20, auth=Depends(auth_repo),
                        security=Depends(require_role_and_privilege(20, "read")),*,
+    branch_id: int,
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
-    return auth.get_all_users(limit, skip)
+    return auth.get_all_users(branch_id, limit, skip)
 
 
 @security_router.get("/users/roles")
@@ -142,10 +143,11 @@ async def reset_user_password(password: str,
 
 @security_router.get("/users/group/")  # response_model=List[UserGroupDTO]
 async def get_groups(
-        auth=Depends(auth_repo),*,
+        auth=Depends(auth_repo), *,
+        branch_id: int,
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
-    return auth.get_all_groups()
+    return auth.get_all_groups(branch_id)
     # JSONResponse(
     #     status_code=status.HTTP_200_OK,
     #     content=(auth.get_all_groups())

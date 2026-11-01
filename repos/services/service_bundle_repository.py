@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 
 from sqlalchemy.orm import Session
 
@@ -46,8 +46,11 @@ class ServiceBundleRepository:
         skip: int = 0,
         service_type: ServiceType = None,
         keyword: str = None,
+        branch_id: Optional[int] = None,
     ):
         bundles = self.session.query(Bundles)
+        if branch_id is not None:
+            bundles = bundles.filter(Bundles.branch_id == branch_id)
         if keyword:
             bundles = bundles.filter(Bundles.bundles_name.ilike(f"%{keyword}%"))
         total = bundles.count()

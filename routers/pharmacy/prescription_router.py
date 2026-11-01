@@ -37,13 +37,22 @@ def get_prescription(skip: int = Query(0), limit: int = Query(100),
                      start_date: str = Query(None),
                      end_date: str = Query(None),
                      client_id: int = Query(None),
+                     branch_id: int = Query(...),
                      repo: PrescriptionRepository = Depends(get_prescription_repository),*, 
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
     """
     Get all prescriptions with optional filters and pagination.
     """
-    return repo.get_all(skip=skip, limit=limit, status=status, start_date=start_date, end_date=end_date, client_id=client_id)
+    return repo.get_all(
+        skip=skip,
+        limit=limit,
+        status=status,
+        start_date=start_date,
+        end_date=end_date,
+        client_id=client_id,
+        branch_id=branch_id,
+    )
 
 
 @prescription_router.put("/update-status/", status_code=status.HTTP_200_OK)

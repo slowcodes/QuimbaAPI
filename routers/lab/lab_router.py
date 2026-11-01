@@ -31,19 +31,20 @@ def get_experiment_dynamic_parameter_types(
 def get_all_labs(
     skip: int,
     limit: int,
+    branch_id: int,
     keyword: str = Query(None, description="Search keyword for lab name"),
     lab_repository: LabRepository = Depends(get_lab_repository),*, 
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
-    return lab_repository.get_all_labs(skip, limit, keyword=keyword)
+    return lab_repository.get_all_labs(skip, limit, keyword=keyword, branch_id=branch_id)
 
 
 @lab_router.get('/api/laboratories/groups', tags=['Laboratories', 'Laboratory Groups'])
-def get_all_lab_groups(skip: int, limit: int, search_text: str,
+def get_all_lab_groups(skip: int, limit: int, search_text: str, branch_id: int,
                        lab_repository: LabRepository = Depends(get_lab_repository),*, 
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
-    return dict(lab_repository.get_all_labs_groups(skip, limit, search_text))
+    return dict(lab_repository.get_all_labs_groups(skip, limit, search_text, branch_id))
 
 
 @lab_router.post('/api/laboratories/add_lab', tags=['Laboratories', 'Laboratory'])
@@ -116,10 +117,11 @@ def update_lab_service(lab_service: LabServiceDTO,
 
 @lab_router.post('/api/laboratories/lab_service', tags=['Laboratories', 'Laboratory Service Detail'])
 def add_lab_services_detail(lab_service: LaboratoryServiceDetailDTO,
+                            branch_id: int,
                             lab_repository: LabRepository = Depends(get_lab_repository),*, 
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
-    if lab_repository.add_lab_services(lab_service):
+    if lab_repository.add_lab_services(lab_service, branch_id=branch_id):
         return JSONResponse(status_code=status.HTTP_201_CREATED,
                             content=dict(error=False, msg='Lab service added successfully'))
     return JSONResponse(status_code=status.HTTP_406_NOT_ACCEPTABLE,
@@ -127,7 +129,8 @@ def add_lab_services_detail(lab_service: LaboratoryServiceDetailDTO,
 
 
 @lab_router.get('/api/laboratories/services', tags=['Laboratories', 'Laboratory Service'])
-def get_all_lab_services(lab_repository: LabRepository = Depends(get_lab_repository), skip: int = 0, limit: int = 10,
+def get_all_lab_services(branch_id: int, lab_repository: LabRepository = Depends(get_lab_repository),
+                         skip: int = 0, limit: int = 10,
                          lab_id: int = 1, search='',
                          ignore_disabled_visibility: bool = Query(
                              True,
@@ -135,7 +138,10 @@ def get_all_lab_services(lab_repository: LabRepository = Depends(get_lab_reposit
                          ),*,
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
-    return lab_repository.get_lab_services(skip, limit, lab_id, search, ignore_disabled_visibility)
+    return lab_repository.get_lab_services(
+        skip, limit, lab_id, search, branch_id=branch_id,
+        ignore_disabled_visibility=ignore_disabled_visibility
+    )
 
 
 @lab_router.get('/api/laboratories/services/group/', tags=['Laboratories', 'Laboratory Service', 'Group Tags'])

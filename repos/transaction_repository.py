@@ -14,8 +14,15 @@ from dtos.transaction import TransactionDTO, TransactionPackageDTO, ReferredTran
 from models.auth import User
 from models.client import Person, Client
 from models.consultation import ConsultationQueue, InHours, Specialist
-from models.lab.lab import DynamicParameter, ExperimentParameter, ExperimentResultReading, LabServicesQueue, LabService, \
-    SampleResult
+from models.lab.lab import (
+    DynamicParameter,
+    ExperimentParameter,
+    ExperimentResultReading,
+    LabServicesQueue,
+    LabService,
+    Laboratory,
+    SampleResult,
+)
 from models.pharmacy import DispensedPrescriptionDetail, PrescriptionDetail, Drug
 from models.sales import BusinessSales
 from models.services.services import ServiceBooking, BookingStatus, Bundles, ServiceBookingDetail, BookingType
@@ -156,13 +163,16 @@ class TransactionRepository:
             )
         return package_transactions
 
-    def get_by_id(self, transaction_id: int) -> TransactionDTO:
+    def get_by_id(self, transaction_id: int, branch_id: Optional[int] = None) -> TransactionDTO:
+        query = self.db_session.query(Transaction).options(joinedload(Transaction.package_transactions))
+        if branch_id is not None:
+            query = query.filter(Transaction.business_branch_id == branch_id)
         tx = (
-            self.db_session.query(Transaction)
-            .options(joinedload(Transaction.package_transactions))
-            .filter(Transaction.id == transaction_id)
+            query.filter(Transaction.id == transaction_id)
             .first()
         )
+        if tx is None:
+            return None
         return self.get_list(tx, BookingType.Aggregate)
 
     def get_all(
@@ -175,8 +185,12 @@ class TransactionRepository:
             client_id: int = 0,
             booking_status: Optional[str] = None,
             user_id: Optional[int] = None,
+            branch_id: Optional[int] = None,
     ):
         query = self.db_session.query(Transaction)
+
+        if branch_id is not None:
+            query = query.filter(Transaction.business_branch_id == branch_id)
 
         if user_id is not None:
             query = query.filter(Transaction.user_id == user_id)
@@ -288,6 +302,8 @@ class TransactionRepository:
         booking_status: Optional[str] = None,
         search_text: str = '',
         user_id: Optional[int] = None,
+        branch_id: Optional[int] = None,
+        laboratory_branch_id: Optional[int] = None,
     ):
         detail_filters = [
             ServiceBookingDetail.booking_type == BookingType.Laboratory,
@@ -298,6 +314,15 @@ class TransactionRepository:
             detail_filters.append(
                 ServiceBookingDetail.lab_service_queue.has(
                     LabServicesQueue.lab_service.has(LabService.lab_id == lab_id)
+                )
+            )
+
+        if laboratory_branch_id is not None:
+            detail_filters.append(
+                ServiceBookingDetail.lab_service_queue.has(
+                    LabServicesQueue.lab_service.has(
+                        LabService.laboratory.has(Laboratory.branch_id == laboratory_branch_id)
+                    )
                 )
             )
 
@@ -329,6 +354,9 @@ class TransactionRepository:
 
         if user_id is not None:
             query = query.filter(Transaction.user_id == user_id)
+
+        if branch_id is not None:
+            query = query.filter(Transaction.business_branch_id == branch_id)
 
         if client_id != 0:
             query = query.filter(ServiceBooking.client_id == client_id)
@@ -369,11 +397,14 @@ class TransactionRepository:
 
 
         return {
-            'data': [self.get_list(datum, BookingType.Laboratory) for datum in query.all()],
+            'data': [
+                self.get_list(datum, BookingType.Laboratory, laboratory_branch_id)
+                for datum in query.all()
+            ],
             'total': total
         }
 
-    def get_all_consultation(self):
+    def get_all_consultation(self, branch_id: Optional[int] = None):
         query = (
             self.db_session.query(Transaction)
             .filter(
@@ -403,12 +434,15 @@ class TransactionRepository:
             )
         )
 
+        if branch_id is not None:
+            query = query.filter(Transaction.business_branch_id == branch_id)
+
         return {
             'data': [self.get_list(datum, BookingType.Appointment) for datum in query.all()],
             'total': query.count()
         }
 
-    def get_all_dispensaries(self):
+    def get_all_dispensaries(self, branch_id: Optional[int] = None):
         query = (
             self.db_session.query(Transaction)
             .filter(
@@ -427,12 +461,19 @@ class TransactionRepository:
                 .joinedload(Drug.product)
             )
         )
+        if branch_id is not None:
+            query = query.filter(Transaction.business_branch_id == branch_id)
         return {
             'data': [self.get_list(datum, BookingType.Dispensary) for datum in query.all()],
             'total': query.count()
         }
 
-    def get_list(self, model: Type[ModelType], bookingType: BookingType):
+    def get_list(
+        self,
+        model: Type[ModelType],
+        bookingType: BookingType,
+        laboratory_branch_id: Optional[int] = None,
+    ):
         lab_list = []
         dispensary_list = []
         consultation_list = []
@@ -448,7 +489,14 @@ class TransactionRepository:
                 for booking_detail in model.sales_services.booking_detail:
                     if booking_detail.booking_type == BookingType.Laboratory:
 
-                        if booking_detail.lab_service_queue:
+                        if (
+                            booking_detail.lab_service_queue
+                            and (
+                                laboratory_branch_id is None
+                                or booking_detail.lab_service_queue.lab_service.laboratory.branch_id
+                                == laboratory_branch_id
+                            )
+                        ):
                             lab_list.append(LabResultByQueueDTO.from_orm(
                                 booking_detail.lab_service_queue
                             ))
@@ -523,7 +571,9 @@ class TransactionRepository:
 
         return tx
 
-    def get_all_enrollment(self, skip: int = 0, limit: int = 100):
+    def get_all_enrollment(
+            self, skip: int = 0, limit: int = 100, branch_id: Optional[int] = None
+    ):
 
         query = (
             self.db_session.query(Transaction)
@@ -543,6 +593,9 @@ class TransactionRepository:
             )
         )
 
+        if branch_id is not None:
+            query = query.filter(Transaction.business_branch_id == branch_id)
+
         total = query.count()
 
         if skip:
@@ -559,7 +612,10 @@ class TransactionRepository:
     def get_all_referred_transactions(self):
         pass
 
-    def get_lab_service_transactions_by_lab_id(self, lab_id: int, start_date: Optional[str] = None, end_date: Optional[str] = None):
+    def get_lab_service_transactions_by_lab_id(
+            self, lab_id: int, start_date: Optional[str] = None,
+            end_date: Optional[str] = None, branch_id: Optional[int] = None
+    ):
         query = (
             self.db_session.query(Transaction)
             .join(ServiceBooking, ServiceBooking.transaction_id == Transaction.id)
@@ -571,6 +627,9 @@ class TransactionRepository:
                 )
             )
         )
+
+        if branch_id is not None:
+            query = query.filter(Transaction.business_branch_id == branch_id)
 
         query = self._apply_date_filter(query, Transaction.transaction_date, start_date, end_date)
 
@@ -585,14 +644,16 @@ class TransactionRepository:
             return True
         return False
 
-    def create_transaction(self, discount: float, user_id: int):
+    def create_transaction(self, discount: float, user_id: int, branch_id: int):
         tid = generate_transaction_id()
 
         continue_tid_generation = True
         while continue_tid_generation:
             continue_tid_generation = not self.tid_exist(tid)
 
-        new_transaction = Transaction(id=tid, user_id=user_id, discount=discount)
+        new_transaction = Transaction(
+            id=tid, user_id=user_id, discount=discount, business_branch_id=branch_id
+        )
         self.db_session.add(new_transaction)
         self.db_session.commit()
 
@@ -603,7 +664,8 @@ class TransactionRepository:
             # Serialize Transaction object into dictionary #new_transaction.transaction_date,
             "transaction_time": new_transaction.transaction_time.strftime('%Y-%m-%d %H:%M:%S'),
             "discount": new_transaction.discount,
-            "user_id": new_transaction.user_id
+            "user_id": new_transaction.user_id,
+            "business_branch_id": new_transaction.business_branch_id,
         }
         return transaction_dict
 
@@ -637,13 +699,17 @@ class TransactionRepository:
         return None
 
     def get_clients_with_open_transactions(self,
-                                           limit: int = 100, skip: int = 0):
+                                           limit: int = 100, skip: int = 0,
+                                           branch_id: Optional[int] = None):
         stmt = (
             select(Client, Transaction)
             .join(ServiceBooking, Client.id == ServiceBooking.client_id)
             .join(Transaction, ServiceBooking.transaction_id == Transaction.id)
             .where(Transaction.transaction_status == TransactionType.Open)
         )
+
+        if branch_id is not None:
+            stmt = stmt.where(Transaction.business_branch_id == branch_id)
 
         rows = self.db_session.execute(stmt).all()
 
