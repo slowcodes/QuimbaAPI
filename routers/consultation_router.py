@@ -1,4 +1,5 @@
 import json
+from datetime import date, timedelta
 from typing import Annotated, Optional
 
 from fastapi import APIRouter, HTTPException, Depends, Query
@@ -53,7 +54,7 @@ def read_specializations(skip: int = 0, limit: int = 100,
 
 
 @consultation_router.post("/consultation/consultants", response_model=ConsultantDTO, tags=["Consultants"])
-def add_consultant(consultant: ConsultantCreateDTO, repo: ConsultantRepository = Depends(get_consultation_repository),*, 
+def add_consultant(consultant: ConsultantCreateDTO, repo: ConsultantRepository = Depends(get_consultant_repository),*,
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
     """
@@ -136,6 +137,33 @@ def get_all_consulting_hours(start_time: str, end_time: str,
     return repo.get_expanded_in_hours(start_time, end_time, consultant_id)
 
 
+@consultation_router.get("/consultation/consultants/inhours/branch")
+def get_branch_consulting_hours(
+        current_user: Annotated[UserDTO, Depends(get_current_active_user)],
+        branch_id: int = Query(...),
+        start_date: Optional[date] = None,
+        end_date: Optional[date] = None,
+        repo: ConsultantRepository = Depends(get_consultant_repository)
+):
+    if (start_date is None) != (end_date is None):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Both start_date and end_date must be provided together"
+        )
+
+    if start_date is None:
+        today = date.today()
+        start_date = today - timedelta(days=today.weekday())
+        end_date = start_date + timedelta(days=6)
+    elif start_date > end_date:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="start_date must be on or before end_date"
+        )
+
+    return repo.get_branch_consulting_hours(branch_id, start_date, end_date)
+
+
 @consultation_router.post("/consultation/consultant/queue/", response_model=ConsultationQueueDTO)
 def add_consultation_queue(consultant_queue: ConsultationQueueDTO,
                            repo: ConsultantRepository = Depends(get_consultant_repository),*, 
@@ -157,6 +185,19 @@ def add_quick_consultation_queue(
     if queue is None:
         raise HTTPException(status_code=422, detail="Problem persisting consultation queue")
     return queue
+
+
+@consultation_router.get(
+    "/consultation/consultant/queue/by-schedule-date",
+    response_model=List[ConsultationQueueDTO],
+)
+def get_schedule_bookings_for_date(
+        schedule_id: int,
+        date: date,
+        current_user: Annotated[UserDTO, Depends(get_current_active_user)],
+        repo: ConsultantRepository = Depends(get_consultant_repository),
+):
+    return repo.get_schedule_bookings_for_date(schedule_id, date)
 
 
 @consultation_router.get("/consultation/icd10/", response_model=Icd10Response)
@@ -343,7 +384,7 @@ def get_consultation(
                          summary="Get a list of consultation case files",
                          description="Retrieve consultation by a collection of variables",
                          response_model=List[ConsultationDTO]
-                         )
+            )
 def get_consultation_case_files(
         privileged_user: Annotated[UserDTO, Depends(require_access_privilege(14))],
         branch_id: int = Query(...),

@@ -70,12 +70,13 @@ async def sign_up(signup_dto: AccountDTO,
 
 @security_router.post("/signup", response_model=SignUpResponseDTO, status_code=status.HTTP_201_CREATED)
 async def sign_up(signup_dto: AccountDTO,
+                  branch_id: int,
                   auth=Depends(auth_repo),
                   repo=Depends(auth_repo),
                   security=Depends(require_role_and_privilege(20, "write")),*, 
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
-    new_user = auth.register_user(signup_dto)
+    new_user = auth.register_user(signup_dto, branch_id)
     return SignUpResponseDTO(error=False, data=new_user, msg='User registered successfully')
 
 

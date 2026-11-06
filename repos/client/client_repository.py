@@ -56,7 +56,7 @@ class ClientRepository:
             Person.enrollment_date,
         ]
 
-    def add_client(self, client: ClientDTO):
+    def add_client(self, client: ClientDTO, branch_id: int):
         try:
             # Create Person instance
             person = Person(
@@ -103,6 +103,8 @@ class ClientRepository:
                     person_id=person.id
                 )
                 self.session.add(new_client)
+                self.session.flush()
+                self._assign_client_to_branch(new_client.id, branch_id)
 
                 # Commit once to ensure atomicity
                 self.session.commit()
@@ -114,7 +116,7 @@ class ClientRepository:
             self.session.rollback()  # Rollback transaction in case of failure
             raise e  # Rethrow the error for logging or higher-level handling
 
-    def update_client(self, client_id: int, client_data: ClientDTO):
+    def update_client(self, client_id: int, client_data: ClientDTO, branch_id: int):
         """
         Updates a Client and corresponding Person record based on the provided ClientDTO.
 
@@ -154,6 +156,7 @@ class ClientRepository:
                 client.lga_id = client_data.locality.lga_id
             if client_data.occupation:
                 client.occupation_id = client_data.occupation.id
+            self._assign_client_to_branch(client.id, branch_id)
             # if client.user_account is not None \
             #         and client.user_account.username \
             #         and client.user_account.password:
@@ -168,6 +171,26 @@ class ClientRepository:
         except (SQLAlchemyError, ValueError) as e:
             self.session.rollback()  # Rollback transaction in case of failure
             raise e  # Re-raise exception for logging or higher-level handling
+
+    def _assign_client_to_branch(self, client_id: int, branch_id: int) -> None:
+        association = (
+            self.session.query(BusinessClient)
+            .filter(
+                BusinessClient.client_id == client_id,
+                BusinessClient.business_branch_id == branch_id,
+            )
+            .first()
+        )
+        if association:
+            association.is_deleted = False
+        else:
+            self.session.add(
+                BusinessClient(
+                    client_id=client_id,
+                    business_branch_id=branch_id,
+                    is_deleted=False,
+                )
+            )
 
     # def get_all_client(self, skip: int = 0, limit: int = 100, keyword: str = ''):
     #     query = self.session.query(*self.col) \

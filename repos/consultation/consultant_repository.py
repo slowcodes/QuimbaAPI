@@ -1,4 +1,4 @@
-from datetime import timedelta, datetime
+from datetime import date, datetime, timedelta
 from typing import List, Optional
 
 from sqlalchemy import and_, cast, DateTime, select
@@ -98,18 +98,15 @@ class ConsultantRepository:
         return self.in_hours_dto(hours)
 
     def get_expanded_in_hours(self, start_date: str, end_date: str, consultant_id: int) -> List[InHoursDTO]:
-        # days: List[InHoursDTO] = []
         days = []
         current = datetime.strptime(start_date, "%Y-%m-%d %H:%M:%S")
         end = current + timedelta(days=6)
 
-        # Validate that start_time is before or equal to end_time
         if current > end:
             print("Error: start_time is after end_time. No schedule to expand.")
             return days
 
         while current <= end:
-
             in_hour_schedule = self.db.query(InHours).filter(
                 and_(
                     InHours.start_time <= current,
@@ -123,8 +120,7 @@ class ConsultantRepository:
             for ih in in_hour_schedule:
                 st_time = ih.start_time.time()
                 ed_time = ih.end_time.time()
-
-                weekday = current.weekday()  # 0 = Monday, 6 = Sunday
+                weekday = current.weekday()
                 add = False
 
                 if ih.frequency == InHourFrequency.Daily:
@@ -137,26 +133,94 @@ class ConsultantRepository:
                     add = weekday < 5
 
                 if add:
-                    # slot = InHoursDTO(
-                    #     id=ih.id,
-                    #     specialist_id=ih.specialist_id,
-                    #     business_service=self.service_repository.get_business_service_by_id(ih.service_id),
-                    #     frequency=ih.frequency.value,
-                    #     start_time=current.strftime("%Y-%m-%d") + " " + str(st_time),
-                    #     end_time=current.strftime("%Y-%m-%d") + " " + str(ed_time),
-                    # )
-
-                    slot = {
+                    days.append({
                         'start_time': current.strftime("%Y-%m-%d") + " " + str(st_time),
                         'end_time': current.strftime("%Y-%m-%d") + " " + str(ed_time),
                         'schedule': InHoursDTO.from_orm(ih)
-                    }
-
-                    days.append(slot)
+                    })
 
             current += timedelta(days=1)
 
         return days
+
+    def get_branch_consulting_hours(
+            self, branch_id: int, start_date: date, end_date: date
+    ) -> List[dict]:
+        schedules = (
+            self.db.query(InHours)
+            .join(Specialist)
+            .filter(
+                Specialist.user_id.in_(
+                    select(BusinessUser.user_id).where(
+                        BusinessUser.business_branch_id == branch_id
+                    )
+                ),
+                InHours.start_time < datetime.combine(end_date + timedelta(days=1), datetime.min.time())
+            )
+            .all()
+        )
+
+        physicians = {}
+        business_services = {}
+        current_date = start_date
+        while current_date <= end_date:
+            for schedule in schedules:
+                schedule_date = schedule.start_time.date()
+                if current_date < schedule_date:
+                    continue
+
+                if schedule.frequency == InHourFrequency.Weekly:
+                    occurs = current_date.weekday() == schedule_date.weekday()
+                elif schedule.frequency in (
+                        InHourFrequency.Daily,
+                        InHourFrequency.EveryDayOfTheWeek
+                ):
+                    occurs = True
+                elif schedule.frequency == InHourFrequency.EveryWeekDay:
+                    occurs = current_date.weekday() < 5
+                elif schedule.frequency == InHourFrequency.WeekendsOnly:
+                    occurs = current_date.weekday() >= 5
+                else:
+                    occurs = False
+
+                if occurs:
+                    start_time = datetime.combine(current_date, schedule.start_time.time())
+                    end_time = datetime.combine(current_date, schedule.end_time.time())
+                    if schedule.service_id not in business_services:
+                        business_service = self.service_repository.get_business_service_by_id(
+                            schedule.service_id
+                        )
+                        business_services[schedule.service_id] = (
+                            business_service.model_dump(mode="json")
+                            if business_service is not None
+                            else None
+                        )
+                    person = schedule.consultant.user.person
+                    physician = physicians.setdefault(
+                        schedule.specialist_id,
+                        {
+                            "physician_name": f"{person.first_name} {person.last_name}",
+                            "specializations": [
+                                {
+                                    "id": item.specialism.id,
+                                    "department": item.specialism.department,
+                                    "specialist_title": item.specialism.specialist_title
+                                }
+                                for item in schedule.consultant.specializations
+                                if item.specialism is not None
+                            ],
+                            "consulting_times": []
+                        }
+                    )
+                    physician["consulting_times"].append({
+                        "id": schedule.id,
+                        "start_time": start_time.strftime("%Y-%m-%d %H:%M:%S"),
+                        "end_time": end_time.strftime("%Y-%m-%d %H:%M:%S"),
+                        "business_service": business_services[schedule.service_id]
+                    })
+            current_date += timedelta(days=1)
+
+        return list(physicians.values())
 
     def add_consultant_queue(self, consultant_queue: ConsultationQueueDTO):
         try:
@@ -263,6 +327,28 @@ class ConsultantRepository:
         # Execute and return
         results = query.order_by(ConsultationQueue.scheduled_at.desc()).all()
         return [ConsultationQueueDTO.from_orm(res) for res in results]
+
+    def get_schedule_bookings_for_date(
+            self, schedule_id: int, booking_date: date
+    ) -> List[ConsultationQueueDTO]:
+        day_start = datetime.combine(booking_date, datetime.min.time())
+        day_end = day_start + timedelta(days=1)
+        results = (
+            self.db.query(ConsultationQueue)
+            .filter(
+                ConsultationQueue.schedule_id == schedule_id,
+                ConsultationQueue.consultation_time >= day_start,
+                ConsultationQueue.consultation_time < day_end,
+            )
+            .options(
+                selectinload(ConsultationQueue.booking_detail)
+                .selectinload(ServiceBookingDetail.booking)
+                .selectinload(ServiceBooking.client)
+            )
+            .order_by(ConsultationQueue.consultation_time)
+            .all()
+        )
+        return [ConsultationQueueDTO.from_orm(result) for result in results]
 
     def get_consultation_service_booking(self, transaction_id: int):
         cols = [

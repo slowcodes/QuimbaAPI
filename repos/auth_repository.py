@@ -43,7 +43,7 @@ class UserRepository:
         self.session.commit()
         return user
 
-    def register_user(self, account_dto: AccountDTO):
+    def register_user(self, account_dto: AccountDTO, branch_id: int):
         try:
             person = Person(
                 first_name=account_dto.person.first_name,
@@ -64,6 +64,12 @@ class UserRepository:
                 person_id=person.id
             )
             self.session.add(user)
+            self.session.add(
+                BusinessUser(
+                    user=user,
+                    business_branch_id=branch_id,
+                )
+            )
             self.session.commit()
             self.session.refresh(user)
 

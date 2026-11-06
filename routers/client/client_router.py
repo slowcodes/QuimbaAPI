@@ -100,15 +100,16 @@ def get_client(id: int, repo: ClientRepository = Depends(get_client_repository),
 
 
 @client_router.post('/api/clients/enroll', response_model=None, tags=['Clients', 'Enrollment'])
-def enroll_client(client: ClientDTO, repo: ClientRepository = Depends(get_client_repository),*, 
+def enroll_client(branch_id:int, client: ClientDTO, repo: ClientRepository = Depends(get_client_repository),
+                  *,
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
 
     if client.id:
-        update = repo.update_client(client.id, client)
+        update = repo.update_client(client.id, client, branch_id)
         return JSONResponse(status_code=status.HTTP_202_ACCEPTED, content=dict(
             msg='Client successfully registered with Person ID' + str(update.id)))
-    enrolled_client = repo.add_client(client)
+    enrolled_client = repo.add_client(client, branch_id)
     return JSONResponse(status_code=status.HTTP_201_CREATED, content=dict(
         msg='Client successfully registered with Person ID' + str(enrolled_client.id), data=jsonable_encoder(enrolled_client)))
 

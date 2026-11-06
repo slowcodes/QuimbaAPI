@@ -88,8 +88,18 @@ class InHours(Base, SoftDeleteMixin):
     start_time = Column(DateTime, default=datetime.date.today())
     end_time = Column(DateTime, default=datetime.date.today())
     specialist_id = Column(Integer, ForeignKey("consultant_specialist.id"))
-    frequency = Column(SqlEnum(InHourFrequency))
+
+    frequency = Column(
+        SqlEnum(
+            InHourFrequency,
+            values_callable=lambda enum_type: [
+                "EveryWeekday" if member is InHourFrequency.EveryWeekDay else member.name
+                for member in enum_type
+            ],
+        )
+    )
     service_id = Column(Integer, ForeignKey("service_listing.service_id"), nullable=False,)
+    max_bookings = Column(Integer, default=10, server_default="10", nullable=False)
 
     # consultation_queue = relationship("ConsultationQueue", backref="consultant_in_hours")
     consultant = relationship("Specialist", back_populates="in_hours", lazy='select')
