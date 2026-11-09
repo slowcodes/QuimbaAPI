@@ -123,6 +123,9 @@ class Client(Base, SoftDeleteMixin):
     prescriptions = relationship("Prescription", back_populates="client", cascade="all, delete-orphan")
     service_bookings = relationship("ServiceBooking", back_populates="client")
     privacy_settings = relationship("Privacy", back_populates="client", cascade="all, delete-orphan")
+    blood_requests = relationship("BloodRequest", back_populates="client", cascade="all, delete-orphan")
+    transfusions = relationship("Transfusion", back_populates="patient", cascade="all, delete-orphan")
+    crossmatches = relationship("Crossmatch", back_populates="recipient", cascade="all, delete-orphan")
     # referral = relationship("OrganizationPeople", back_populates="client")
 
 class BusinessClient(Base, SoftDeleteMixin):
@@ -287,7 +290,10 @@ class VitalType(str, Enum):
     BloodGlucose = 'Blood Glucose'
     BloodPressure = 'Blood Pressure'
     Weight = 'Weight',
-    Tempreture = 'Temperature'
+    Temperature = 'Temperature'
+    Height = 'Height'
+    PulseRate = 'Pulse Rate'
+    hemoglobin_g_dl = 'Hemoglobin (g/dL)'
 
 
 class Vitals(Base):

@@ -73,6 +73,7 @@ class BookingType(str, Enum):
     Dispensary = 'Dispensary'
     Aggregate = 'Aggregate'
     Enrollment = 'Enrollment'
+    BloodBank = 'BloodBank'
 
 
 class ServiceBooking(Base):
@@ -90,6 +91,7 @@ class ServiceBooking(Base):
     business_sales = relationship("BusinessSales", back_populates="sales_service")
     transaction = relationship("Transaction", back_populates="sales_services")
     result_approval = relationship("ApprovedLabBookingResult", back_populates="booking", uselist=False)
+    donations = relationship("Donations", back_populates="test_booking", uselist=True)
 
 
 class ServiceBookingDetail(Base):
