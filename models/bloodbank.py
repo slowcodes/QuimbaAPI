@@ -1,8 +1,16 @@
 import enum
-from decimal import Decimal
-from platform import release
 
-from sqlalchemy import Integer, Column, String, ForeignKey, Enum as SqlEnum, DateTime, Boolean, Text, Numeric
+from sqlalchemy import (
+    Integer,
+    Column,
+    String,
+    ForeignKey,
+    Enum as SqlEnum,
+    DateTime,
+    Boolean,
+    Text,
+    Numeric,
+)
 from sqlalchemy.orm import relationship
 
 from db import Base
@@ -17,7 +25,7 @@ class Bank(Base, SoftDeleteMixin):
     location_description = Column(String(200))
     business_branch_id = Column(Integer, ForeignKey("business_branch.id", ondelete="cascade"))
     equipment_type = Column(String(100))
-    min_temp_c = Column (Integer, nullable=False)
+    min_temp_c = Column(Integer, nullable=False)
     max_temp_c = Column(Integer, nullable=False)
     capacity_units = Column(Integer, nullable=False)
     is_active = Column(Boolean, nullable=False, default=True)
@@ -33,9 +41,9 @@ class TemperatureLog(Base):
     __tablename__ = "blood_bank_temperature_logs"
 
     log_id = Column(Integer, primary_key=True, index=True, autoincrement=True)
-    location_id = Column(Integer, ForeignKey("blood_bank.id", ondelete="cascade"), primary_key=True)
+    location_id = Column(Integer, ForeignKey("blood_bank.id", ondelete="cascade"))
     recorded_at = Column(DateTime, nullable=False)
-    temperature_c = Column(Integer, nullable=False)
+    temperature_c = Column(Numeric(4, 1), nullable=False)
     is_excursion = Column(Boolean, nullable=False)
     recorded_by = Column(Integer, ForeignKey("users.id", ondelete="cascade"), nullable=False)
 
@@ -103,12 +111,10 @@ class Donors(Base, SoftDeleteMixin):
     status = Column(SqlEnum(DonationStatus), nullable=False)
     verified_bg_rh = Column(String(10), nullable=True)
 
+    client = relationship("Client", back_populates="donor_profiles")
     donations = relationship("Donations", back_populates="donor", uselist=True)
     crossmatches = relationship("Crossmatch", back_populates="donor", uselist=True)
     screenings = relationship("DonorScreening", back_populates="donor", uselist=True)
-    # client = relationship("Client", back_populates="donor_profile", uselist=False
-
-    # branch = relationship("BusinessBranch", back_populates="donors", uselist=False)
 class BloodRequest(Base, SoftDeleteMixin):
     __tablename__ = "blood_bank_request"
 
@@ -127,6 +133,7 @@ class BloodRequest(Base, SoftDeleteMixin):
     requested_by_user = relationship("User", back_populates="blood_requests", uselist=False)
     items = relationship("BloodRequestItem", back_populates="request", uselist=True)
     issues = relationship("Issue", back_populates="request", uselist=True)
+    crossmatches = relationship("Crossmatch", back_populates="request", uselist=True)
 
 
 class BloodRequestItem(Base):
@@ -204,13 +211,14 @@ class Crossmatch(Base, SoftDeleteMixin):
     __tablename__ = "blood_bank_crossmatch"
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
-    request_id = Column(Integer, ForeignKey("blood_request.id", ondelete="cascade"))
+    request_id = Column(Integer, ForeignKey("blood_bank_request.id", ondelete="cascade"))
     donor_id = Column(Integer, ForeignKey("blood_bank_donors.id", ondelete="cascade"))
     recipient_id = Column(Integer, ForeignKey("client.id", ondelete="cascade"))
     performed_at = Column(DateTime, nullable=False)
     method = Column(String(200), nullable=False)
     note = Column(String(200), nullable=True)
 
+    request = relationship("BloodRequest", back_populates="crossmatches", uselist=False)
     donor = relationship("Donors", back_populates="crossmatches", uselist=False)
     recipient = relationship("Client", back_populates="crossmatches", uselist=False)
 
@@ -237,14 +245,16 @@ class Issue(Base):
 
     issue_id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     request_id = Column(Integer, ForeignKey("blood_bank_request.id", ondelete="cascade"))
-    issued_by = Column(Integer, ForeignKey("user.id", ondelete="cascade"))
+    issued_by = Column(Integer, ForeignKey("users.id", ondelete="cascade"))
     issued_at = Column(DateTime, nullable=False)
-    received_by = Column(Integer, ForeignKey("user.id", ondelete="cascade"))
+    received_by = Column(Integer, ForeignKey("users.id", ondelete="cascade"))
     transport_temp_c = Column(Numeric(4, 1), nullable=True)
     notes = Column(Text, nullable=True)
+    sales_service_id = Column(Integer, ForeignKey("service_booking.id", ondelete="cascade"), nullable=True)
 
     request = relationship("BloodRequest", back_populates="issues")
     items = relationship("IssueItem", back_populates="issue", cascade="all, delete-orphan")
+    sales_service = relationship("ServiceBooking", back_populates="blood_issue", uselist=False)
 
 
 class IssueItem(Base):
@@ -272,7 +282,7 @@ class Transfusion(Base):
     patient_id = Column(Integer, ForeignKey("client.id", ondelete="cascade"))
     started_at = Column(DateTime, nullable=False)
     ended_at = Column(DateTime, nullable=False)
-    administered_by = Column(Integer, ForeignKey("user.id", ondelete="cascade"))
+    administered_by = Column(Integer, ForeignKey("users.id", ondelete="cascade"))
     outcome_notes = Column(Text, nullable=True)
 
     issue_item = relationship("IssueItem", back_populates="transfusion", uselist=False)
@@ -288,7 +298,7 @@ class TransfusionReaction(Base):
     reaction_type = Column(String(100), nullable=False)
     severity = Column(String(50), nullable=False)
     reported_at = Column(DateTime, nullable=False)
-    reported_by = Column(Integer, ForeignKey("user.id", ondelete="cascade"))
+    reported_by = Column(Integer, ForeignKey("users.id", ondelete="cascade"))
     description = Column(Text, nullable=True)
     investigation_notes = Column(Text, nullable=True)
     is_closed = Column(Boolean, nullable=False, default=False)
@@ -332,7 +342,7 @@ class AuditLog(Base):
     __tablename__ = "blood_bank_audit_log"
 
     audit_id = Column(Integer, primary_key=True, index=True, autoincrement=True)
-    staff_id = Column(Integer, ForeignKey("user.id", ondelete="cascade"))
+    staff_id = Column(Integer, ForeignKey("users.id", ondelete="cascade"))
     action = Column(String(100), nullable=False)
     table_name = Column(String(100), nullable=False)
     record_id = Column(Integer, nullable=False)

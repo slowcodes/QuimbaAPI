@@ -126,6 +126,7 @@ class Client(Base, SoftDeleteMixin):
     blood_requests = relationship("BloodRequest", back_populates="client", cascade="all, delete-orphan")
     transfusions = relationship("Transfusion", back_populates="patient", cascade="all, delete-orphan")
     crossmatches = relationship("Crossmatch", back_populates="recipient", cascade="all, delete-orphan")
+    donor_profiles = relationship("Donors", back_populates="client")
     # referral = relationship("OrganizationPeople", back_populates="client")
 
 class BusinessClient(Base, SoftDeleteMixin):
