@@ -4,8 +4,10 @@ from pydantic import BaseModel, ConfigDict, create_model
 from sqlalchemy import Enum as SqlEnum
 from sqlalchemy.orm import DeclarativeBase
 
+from dtos.people import ClientDTO
 from models.bloodbank import (
     AuditLog,
+    Appointment,
     Bank,
     BloodRequest,
     BloodRequestItem,
@@ -14,6 +16,7 @@ from models.bloodbank import (
     Crossmatch,
     DonorScreening,
     Donors,
+    DonationDrive,
     Donations,
     Issue,
     IssueItem,
@@ -29,6 +32,8 @@ BLOOD_BANK_RESOURCES = {
     "banks": Bank,
     "temperature-logs": TemperatureLog,
     "donors": Donors,
+    "appointments": Appointment,
+    "donation-drives": DonationDrive,
     "requests": BloodRequest,
     "request-items": BloodRequestItem,
     "donations": Donations,
@@ -121,3 +126,12 @@ for resource_name, model in BLOOD_BANK_RESOURCES.items():
     globals()[create_dto.__name__] = create_dto
     globals()[update_dto.__name__] = update_dto
     globals()[read_dto.__name__] = read_dto
+
+
+class DonorReadDTO(BLOOD_BANK_READ_DTOS["donors"]):
+    client: Optional[ClientDTO] = None
+
+    model_config = ConfigDict(from_attributes=True, extra="forbid")
+
+
+BLOOD_BANK_READ_DTOS["donors"] = DonorReadDTO

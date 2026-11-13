@@ -1,4 +1,5 @@
 from inspect import Parameter, Signature
+from typing import Optional
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Path, Query, status
 from sqlalchemy.orm import Session
@@ -10,7 +11,7 @@ from dtos.bloodbank import (
     BLOOD_BANK_RESOURCES,
     BLOOD_BANK_UPDATE_DTOS,
 )
-from models.bloodbank import AuditLog
+from models.bloodbank import AuditLog, Donors
 from repos.bloodbank_repository import BloodBankRepository
 from security.dependencies import get_current_active_user
 
@@ -73,26 +74,49 @@ def _register_resource(resource_path, model):
     read_dto = BLOOD_BANK_READ_DTOS[resource_path]
     resource_router = APIRouter(prefix=f"/{resource_path}")
 
-    def list_records(skip: int, limit: int, db: Session, current_user):
-        return BloodBankRepository(db).list_records(model, skip=skip, limit=limit)
+    def list_records(
+        skip: int,
+        limit: int,
+        db: Session,
+        current_user,
+        branch_id: Optional[int] = None,
+    ):
+        repository = BloodBankRepository(db)
+        if model is Donors:
+            return repository.list_donors(
+                skip=skip,
+                limit=limit,
+                branch_id=branch_id,
+            )
+        return repository.list_records(model, skip=skip, limit=limit)
 
+    list_parameters = [
+        Parameter(
+            "skip",
+            Parameter.POSITIONAL_OR_KEYWORD,
+            default=Query(0, ge=0),
+            annotation=int,
+        ),
+        Parameter(
+            "limit",
+            Parameter.POSITIONAL_OR_KEYWORD,
+            default=Query(100, ge=1, le=500),
+            annotation=int,
+        ),
+    ]
+    if model is Donors:
+        list_parameters.append(
+            Parameter(
+                "branch_id",
+                Parameter.POSITIONAL_OR_KEYWORD,
+                default=Query(None, ge=1),
+                annotation=Optional[int],
+            )
+        )
+    list_parameters.extend(_dependency_parameters())
     list_endpoint = _route_endpoint(
         f"list_{model.__name__}",
-        [
-            Parameter(
-                "skip",
-                Parameter.POSITIONAL_OR_KEYWORD,
-                default=Query(0, ge=0),
-                annotation=int,
-            ),
-            Parameter(
-                "limit",
-                Parameter.POSITIONAL_OR_KEYWORD,
-                default=Query(100, ge=1, le=500),
-                annotation=int,
-            ),
-            *_dependency_parameters(),
-        ],
+        list_parameters,
         list_records,
     )
     resource_router.add_api_route(

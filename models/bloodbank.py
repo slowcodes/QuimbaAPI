@@ -33,6 +33,8 @@ class Bank(Base, SoftDeleteMixin):
     branch = relationship("BusinessBranch", back_populates="blood_banks", uselist=False)
     blood_units = relationship("BloodUnit", back_populates="bank", uselist=True)
     temperature_logs = relationship("TemperatureLog", back_populates="location", uselist=True)
+    donation_drives = relationship("DonationDrive", back_populates="branch", uselist=True)
+    appointments = relationship("Appointment", back_populates="facility", uselist=True)
     outgoing_transfers = relationship("StockTransfer", foreign_keys="[StockTransfer.from_facility_id]", back_populates="from_facility", uselist=True)
     incoming_transfers = relationship("StockTransfer", foreign_keys="[StockTransfer.to_facility_id]", back_populates="to_facility", uselist=True)
 
@@ -115,6 +117,9 @@ class Donors(Base, SoftDeleteMixin):
     donations = relationship("Donations", back_populates="donor", uselist=True)
     crossmatches = relationship("Crossmatch", back_populates="donor", uselist=True)
     screenings = relationship("DonorScreening", back_populates="donor", uselist=True)
+    appointments = relationship("Appointment", back_populates="donor", uselist=True)
+
+
 class BloodRequest(Base, SoftDeleteMixin):
     __tablename__ = "blood_bank_request"
 
@@ -163,10 +168,20 @@ class Donations(Base, SoftDeleteMixin):
     collected_at = Column(DateTime, nullable=False)
     volume_ml = Column(Integer, nullable=False)
     test_booking_id = Column(Integer, ForeignKey("service_booking.id", ondelete="cascade"), nullable=True)
+    drive_id = Column(
+        Integer,
+        ForeignKey(
+            "blood_bank_donation_drives.drive_id",
+            name="fk_blood_bank_donation_drive_id_blood_bank_donation_drives",
+            ondelete="cascade",
+        ),
+        nullable=True,
+    )
 
     test_booking = relationship("ServiceBooking", back_populates="donations", uselist=False)
     donor = relationship("Donors", back_populates="donations", uselist=False)
     blood_units = relationship("BloodUnit", back_populates="donation", uselist=True)
+    drive = relationship("DonationDrive", back_populates="donations", uselist=False)
 
 
 
@@ -238,6 +253,45 @@ class DonorScreening(Base, SoftDeleteMixin):
 
     donor = relationship("Donors", back_populates="screenings", uselist=False)
     screened_by_user = relationship("User", back_populates="donor_screenings", uselist=False)
+
+
+class DonationDrive(Base):
+    __tablename__ = "blood_bank_donation_drives"
+
+    drive_id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    branch_id = Column(Integer, ForeignKey("blood_bank.id", ondelete="cascade"))
+    name = Column(String(100), nullable=False)
+    location = Column(String(200), nullable=False)
+    start_time = Column(DateTime, nullable=False)
+    end_time = Column(DateTime, nullable=False)
+    target_units = Column(Integer, nullable=True)
+    notes = Column(Text, nullable=True)
+
+    branch = relationship("Bank", back_populates="donation_drives", uselist=False)
+    appointments = relationship("Appointment", back_populates="drive", uselist=True)
+    donations = relationship("Donations", back_populates="drive", uselist=True)
+
+
+class Appointment(Base):
+    __tablename__ = "bloodbank_appointments"
+
+    appointment_id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    donor_id = Column(Integer, ForeignKey("blood_bank_donors.id", ondelete="cascade"))
+    branch_id = Column(Integer, ForeignKey("blood_bank.id", ondelete="cascade"))
+    drive_id = Column(
+        Integer,
+        ForeignKey("blood_bank_donation_drives.drive_id", ondelete="cascade"),
+        nullable=True,
+    )
+    scheduled_at = Column(DateTime, nullable=False)
+    donation_type = Column(SqlEnum(DonationType), nullable=False)
+    status = Column(SqlEnum(DonationStatus), nullable=False)
+    created_at = Column(DateTime, nullable=False)
+
+    donor = relationship("Donors", back_populates="appointments", uselist=False)
+    facility = relationship("Bank", back_populates="appointments", uselist=False)
+    drive = relationship("DonationDrive", back_populates="appointments", uselist=False)
+
 
 
 class Issue(Base):

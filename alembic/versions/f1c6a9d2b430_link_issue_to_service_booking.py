@@ -30,10 +30,25 @@ def upgrade() -> None:
     )
     op.execute(
         """
-        UPDATE blood_bank_issues AS issue
-        SET sales_service_id = booking.id
-        FROM service_booking AS booking
-        WHERE booking.transaction_id = issue.transaction_id
+        DO $$
+        BEGIN
+            IF EXISTS (
+                SELECT 1
+                FROM pg_attribute
+                WHERE attrelid = 'blood_bank_issues'::regclass
+                  AND attname = 'transaction_id'
+                  AND NOT attisdropped
+            ) THEN
+                EXECUTE '
+                    UPDATE blood_bank_issues AS issue
+                    SET sales_service_id = booking.id
+                    FROM service_booking AS booking
+                    WHERE booking.transaction_id = issue.transaction_id
+                ';
+                ALTER TABLE blood_bank_issues
+                    DROP COLUMN transaction_id CASCADE;
+            END IF;
+        END $$;
         """
     )
     op.create_foreign_key(
@@ -44,35 +59,6 @@ def upgrade() -> None:
         ["id"],
         ondelete="CASCADE",
     )
-    op.execute(
-        """
-        DO $$
-        DECLARE
-            constraint_name text;
-        BEGIN
-            SELECT constraint_record.conname
-            INTO constraint_name
-            FROM pg_constraint AS constraint_record
-            JOIN pg_attribute AS column_record
-              ON column_record.attrelid = constraint_record.conrelid
-             AND column_record.attnum = ANY(constraint_record.conkey)
-            WHERE constraint_record.conrelid = 'blood_bank_issues'::regclass
-              AND constraint_record.contype = 'f'
-              AND column_record.attname = 'transaction_id';
-
-            IF constraint_name IS NULL THEN
-                RAISE EXCEPTION
-                    'No foreign key found for blood_bank_issues.transaction_id';
-            END IF;
-
-            EXECUTE format(
-                'ALTER TABLE blood_bank_issues DROP CONSTRAINT %I',
-                constraint_name
-            );
-        END $$;
-        """
-    )
-    op.drop_column("blood_bank_issues", OLD_COLUMN)
 
 
 def downgrade() -> None:

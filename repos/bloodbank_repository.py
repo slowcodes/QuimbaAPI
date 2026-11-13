@@ -1,8 +1,11 @@
-from typing import Dict, Type
+from typing import Dict, Optional, Type
 
 from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
+
+from models.client import BusinessClient, Client, Lga
+from models.bloodbank import Donors
 
 
 class BloodBankRepository:
@@ -21,6 +24,34 @@ class BloodBankRepository:
             .limit(limit)
             .all()
         )
+
+    def list_donors(
+        self, skip: int = 0, limit: int = 100, branch_id: Optional[int] = None
+    ):
+        query = (
+            self.session.query(Donors)
+            .filter(
+                (Donors.is_deleted.is_(False)) | (Donors.is_deleted.is_(None))
+            )
+            .options(
+                joinedload(Donors.client).joinedload(Client.person),
+                joinedload(Donors.client).joinedload(Client.occupation),
+                joinedload(Donors.client).joinedload(Client.lga).joinedload(Lga.state),
+                joinedload(Donors.client).selectinload(Client.privacy_settings),
+            )
+        )
+        if branch_id is not None:
+            query = (
+                query.join(Donors.client)
+                .join(BusinessClient, BusinessClient.client_id == Client.id)
+                .filter(
+                    BusinessClient.business_branch_id == branch_id,
+                    BusinessClient.is_deleted.is_(False),
+                )
+                .distinct()
+            )
+
+        return query.order_by(Donors.id).offset(skip).limit(limit).all()
 
     def get_record(self, model: Type, primary_key: Dict[str, int]):
         query = self.session.query(model).filter_by(**primary_key)
