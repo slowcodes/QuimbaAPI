@@ -58,3 +58,4 @@ class BusinessBranch(Base, SoftDeleteMixin):
     organization = relationship("Organization", back_populates="branch", uselist=False)
     groups = relationship("UserGroup", back_populates="branch", uselist=True)
     blood_banks = relationship("Bank", back_populates="branch", uselist=True)
+    appointments = relationship("Appointment", back_populates="branch", uselist=True)

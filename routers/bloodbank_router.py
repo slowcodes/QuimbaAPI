@@ -1,3 +1,4 @@
+from datetime import datetime
 from inspect import Parameter, Signature
 from typing import Optional
 
@@ -11,7 +12,21 @@ from dtos.bloodbank import (
     BLOOD_BANK_RESOURCES,
     BLOOD_BANK_UPDATE_DTOS,
 )
-from models.bloodbank import AuditLog, Donors
+from models.bloodbank import (
+    Appointment,
+    AuditLog,
+    BloodRequest,
+    BloodRequestItem,
+    BloodUnit,
+    Crossmatch,
+    DonorScreening,
+    Donations,
+    Donors,
+    Issue,
+    IssueItem,
+)
+from models.product import ProductPackage
+from models.sales import SalesPriceCode
 from repos.bloodbank_repository import BloodBankRepository
 from security.dependencies import get_current_active_user
 
@@ -21,6 +36,31 @@ bloodbank_router = APIRouter(
     tags=["Blood Bank"],
     dependencies=[Depends(get_current_active_user)],
 )
+
+
+@bloodbank_router.get(
+    "/banks/{bank_id}/temperature-logs",
+    response_model=list[BLOOD_BANK_READ_DTOS["temperature-logs"]],
+    name="list_bank_temperature_logs",
+)
+def list_bank_temperature_logs(
+    bank_id: int = Path(..., ge=1),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=500),
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_active_user),
+):
+    logs = BloodBankRepository(db).list_temperature_logs_for_bank(
+        bank_id=bank_id,
+        skip=skip,
+        limit=limit,
+    )
+    if logs is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Blood bank not found",
+        )
+    return logs
 
 
 def _route_endpoint(name, parameters, handler):
@@ -80,6 +120,8 @@ def _register_resource(resource_path, model):
         db: Session,
         current_user,
         branch_id: Optional[int] = None,
+        bank_id: Optional[int] = None,
+        unit: Optional[int] = None,
     ):
         repository = BloodBankRepository(db)
         if model is Donors:
@@ -88,7 +130,13 @@ def _register_resource(resource_path, model):
                 limit=limit,
                 branch_id=branch_id,
             )
-        return repository.list_records(model, skip=skip, limit=limit)
+        return repository.list_records(
+            model,
+            skip=skip,
+            limit=limit,
+            bank_id=bank_id if model is BloodUnit else None,
+            unit_id=unit if model is Crossmatch else None,
+        )
 
     list_parameters = [
         Parameter(
@@ -108,6 +156,24 @@ def _register_resource(resource_path, model):
         list_parameters.append(
             Parameter(
                 "branch_id",
+                Parameter.POSITIONAL_OR_KEYWORD,
+                default=Query(None, ge=1),
+                annotation=Optional[int],
+            )
+        )
+    elif model is BloodUnit:
+        list_parameters.append(
+            Parameter(
+                "bank_id",
+                Parameter.POSITIONAL_OR_KEYWORD,
+                default=Query(None, ge=1),
+                annotation=Optional[int],
+            )
+        )
+    elif model is Crossmatch:
+        list_parameters.append(
+            Parameter(
+                "unit",
                 Parameter.POSITIONAL_OR_KEYWORD,
                 default=Query(None, ge=1),
                 annotation=Optional[int],
@@ -154,8 +220,52 @@ def _register_resource(resource_path, model):
 
     if model is not AuditLog:
         def create_record(payload, db: Session, current_user):
+            values = payload.model_dump(exclude_unset=True)
+            if model is BloodUnit:
+                package_values = values.pop("package", None)
+                if package_values is not None:
+                    sales_price_code_values = package_values.pop("sales_price_code", None)
+                    package_values.pop("id", None)
+                    if sales_price_code_values is not None:
+                        sales_price_code_values.pop("id", None)
+                        sales_price_code = SalesPriceCode(**sales_price_code_values)
+                        db.add(sales_price_code)
+                        db.flush()
+                        package_values["sales_price_code_id"] = sales_price_code.id
+                    package_values = {
+                        key: value
+                        for key, value in package_values.items()
+                        if key in {column.name for column in ProductPackage.__table__.columns}
+                        and key != "id"
+                    }
+                    # The package DTO's generated example uses 0 for optional
+                    # IDs. ProductPackage.product_id is nullable, so don't turn
+                    # that placeholder into a foreign-key reference.
+                    if package_values.get("product_id") == 0:
+                        package_values["product_id"] = None
+                    package = ProductPackage(**package_values)
+                    db.add(package)
+                    db.flush()
+                    values["product_package"] = package.id
+            if model is Appointment:
+                values["created_at"] = datetime.utcnow()
+            elif model is DonorScreening:
+                values["screened_by"] = current_user.id
+            elif model is Donations:
+                values["collected_by"] = current_user.id
+            elif model is Crossmatch:
+                values["performed_by"] = current_user.id
+            elif model is Issue:
+                values["issued_by"] = current_user.id
+                values["items"] = [
+                    IssueItem(**item) for item in values.get("items", [])
+                ]
+            elif model is BloodRequest:
+                values["items"] = [
+                    BloodRequestItem(**item) for item in values.get("items", [])
+                ]
             return BloodBankRepository(db).create_record(
-                model, payload.model_dump(exclude_unset=True)
+                model, values
             )
 
         create_endpoint = _route_endpoint(

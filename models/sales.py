@@ -20,8 +20,6 @@ class BusinessSales(Base, SoftDeleteMixin):
     quantity = Column(Integer)
     product_id = Column(Integer, ForeignKey("product.id", ondelete="cascade"))
 
-    package = relationship("PharmDrugFormPackage", back_populates="sales")
-    # transaction = relationship("Transaction", back_populates="sales")
     sales_service = relationship("ServiceBooking", back_populates="business_sales")
     sales_price_code = relationship("SalesPriceCode", back_populates="sale")
     product = relationship("Product", back_populates="sales")
@@ -39,5 +37,4 @@ class SalesPriceCode(Base):
                           default=datetime.datetime.utcnow)  # tracking date of creation due to product price changes
 
     product_package = relationship("ProductPackage", back_populates="sales_price_code")
-    pharmacy_drug_form_package = relationship("PharmDrugFormPackage", back_populates="sales_price_code")
     sale = relationship("BusinessSales", back_populates="sales_price_code")

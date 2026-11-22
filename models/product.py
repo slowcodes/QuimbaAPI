@@ -74,6 +74,8 @@ class ProductPackage(Base, SoftDeleteMixin):
     sales_price_code = relationship("SalesPriceCode", back_populates="product_package")
     # sales = relationship("BusinessSales", back_populates="product_package")
     product = relationship("Product", back_populates="product_package")
+    blood_units = relationship("BloodUnit", back_populates="package", uselist=True)
+    pharmacy_drug_form_package = relationship("PharmDrugFormPackage", back_populates="product_package", uselist=True)
 
 
 class PackageHierarchy(Base, SoftDeleteMixin):

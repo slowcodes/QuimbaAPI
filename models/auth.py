@@ -49,6 +49,7 @@ class User(Base):
     blood_requests = relationship("BloodRequest", back_populates="requested_by_user", uselist=True)
     temperature_logs = relationship("TemperatureLog", back_populates="user", uselist=True)
     donor_screenings = relationship("DonorScreening", back_populates="screened_by_user", uselist=True)
+    blood_donations = relationship("Donations", back_populates="collector", uselist=True)
     #
     # @property
     # def status(self):

@@ -158,16 +158,11 @@ class PharmDrugFormPackage(Base, SoftDeleteMixin):
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     form_id = Column(Integer, ForeignKey("pharmacy_drug_form.id", ondelete="cascade"))
-    package_container = Column(SqlEnum(PackagingType))
-    sales_price_code_id = Column(Integer, ForeignKey("sales_price_code.id", ondelete="cascade"))
-    # parent_package_id: Mapped[Optional[int]] = mapped_column(ForeignKey('pharm_drug_form_package.id'))
+    product_package_id = Column(Integer, ForeignKey("product_package.id", ondelete="cascade"))
 
-    # relationships
     form = relationship("DrugForm", back_populates="form_packages")
     product_barcode = relationship("Barcode", back_populates="pharmacy_drug_form_package")
-    sales_price_code = relationship("SalesPriceCode", back_populates="pharmacy_drug_form_package")
-    sales = relationship("BusinessSales", back_populates="package")
-
+    product_package = relationship("ProductPackage", back_populates="pharmacy_drug_form_package")
 
 class PrescriptionStatus(str, Enum):
     Pending = 'Pending'

@@ -183,23 +183,27 @@ export type UpdateBloodRequestItem = UpdatePayload<
 
 export interface BloodDonation {
   id: number;
-  donor_id: number | null;
+  appointment_id: number | null;
   donation_type: DonationType;
   status: DonationStatus;
   collected_at: ISODateTimeString;
   volume_ml: number;
-  test_booking_id: number | null;
+  drive_id: number | null;
+  collected_by: number;
+  bag_lot_number: string;
+  adverse_reaction: boolean | null;
+  reaction_notes: string | null;
   is_deleted: boolean | null;
 }
 
 export type CreateBloodDonation = CreatePayload<
   BloodDonation,
-  'donation_type' | 'status' | 'collected_at' | 'volume_ml',
-  'id' | 'is_deleted'
+  'donation_type' | 'status' | 'collected_at' | 'volume_ml' | 'bag_lot_number',
+  'id' | 'is_deleted' | 'collected_by'
 >;
 export type UpdateBloodDonation = UpdatePayload<
   BloodDonation,
-  'id' | 'is_deleted'
+  'id' | 'is_deleted' | 'collected_by'
 >;
 
 export interface BloodUnit {
@@ -258,32 +262,42 @@ export interface BloodCrossmatch {
   request_id: number | null;
   donor_id: number | null;
   recipient_id: number | null;
+  unit_id: number | null;
   performed_at: ISODateTimeString;
   method: string;
   note: string | null;
+  is_compatible: boolean;
+  performed_by: number | null;
+  blood_unit: BloodUnit | null;
+  performed_by_user: {
+    id: number;
+    username: string;
+    person_id: number | null;
+  } | null;
   is_deleted: boolean | null;
 }
 
 export type CreateBloodCrossmatch = CreatePayload<
   BloodCrossmatch,
-  'performed_at' | 'method',
-  'id' | 'is_deleted'
+  'performed_at' | 'method' | 'is_compatible',
+  'id' | 'is_deleted' | 'performed_by'
 >;
 export type UpdateBloodCrossmatch = UpdatePayload<
   BloodCrossmatch,
-  'id' | 'is_deleted'
+  'id' | 'is_deleted' | 'performed_by'
 >;
 
 export interface DonorScreening {
   id: number;
   donor_id: number | null;
   screening_date: ISODateTimeString;
-  donation_id: number | null;
+  appointment_id: number | null;
   screened_by: number | null;
   screened_at: ISODateTimeString;
   is_eligible: boolean;
   ineligible_reason: string | null;
   vitals_checked: boolean;
+  test_booking_id: number | null;
   is_deleted: boolean | null;
 }
 
@@ -305,18 +319,21 @@ export interface BloodIssue {
   request_id: number | null;
   issued_by: number | null;
   issued_at: ISODateTimeString;
-  received_by: number | null;
+  received_by: string | null;
   transport_temp_c: number | null;
   notes: string | null;
-  sales_service_id: number | null;
+  items: BloodIssueItem[];
 }
 
 export type CreateBloodIssue = CreatePayload<
   BloodIssue,
-  'issued_at',
-  'issue_id'
+  'issued_at' | 'items',
+  'issue_id' | 'issued_by'
 >;
-export type UpdateBloodIssue = UpdatePayload<BloodIssue, 'issue_id'>;
+export type UpdateBloodIssue = UpdatePayload<
+  BloodIssue,
+  'issue_id' | 'issued_by'
+>;
 
 export interface BloodIssueItem {
   issue_item_id: number;

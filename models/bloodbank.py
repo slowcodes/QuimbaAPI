@@ -34,7 +34,6 @@ class Bank(Base, SoftDeleteMixin):
     blood_units = relationship("BloodUnit", back_populates="bank", uselist=True)
     temperature_logs = relationship("TemperatureLog", back_populates="location", uselist=True)
     donation_drives = relationship("DonationDrive", back_populates="branch", uselist=True)
-    appointments = relationship("Appointment", back_populates="facility", uselist=True)
     outgoing_transfers = relationship("StockTransfer", foreign_keys="[StockTransfer.from_facility_id]", back_populates="from_facility", uselist=True)
     incoming_transfers = relationship("StockTransfer", foreign_keys="[StockTransfer.to_facility_id]", back_populates="to_facility", uselist=True)
 
@@ -114,7 +113,13 @@ class Donors(Base, SoftDeleteMixin):
     verified_bg_rh = Column(String(10), nullable=True)
 
     client = relationship("Client", back_populates="donor_profiles")
-    donations = relationship("Donations", back_populates="donor", uselist=True)
+    donations = relationship(
+        "Donations",
+        secondary="bloodbank_appointments",
+        primaryjoin="Donors.id == Appointment.donor_id",
+        secondaryjoin="Appointment.appointment_id == Donations.appointment_id",
+        viewonly=True,
+    )
     crossmatches = relationship("Crossmatch", back_populates="donor", uselist=True)
     screenings = relationship("DonorScreening", back_populates="donor", uselist=True)
     appointments = relationship("Appointment", back_populates="donor", uselist=True)
@@ -162,12 +167,18 @@ class Donations(Base, SoftDeleteMixin):
     __tablename__ = "blood_bank_donation"
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
-    donor_id = Column(Integer, ForeignKey("blood_bank_donors.id", ondelete="cascade"))
+    appointment_id = Column(
+        Integer,
+        ForeignKey(
+            "bloodbank_appointments.appointment_id",
+            name="fk_blood_bank_donation_appointment_id_bloodbank_appointments",
+            ondelete="cascade",
+        ),
+    )
     donation_type = Column(SqlEnum(DonationType), nullable=False)
     status = Column(SqlEnum(DonationStatus), nullable=False)
     collected_at = Column(DateTime, nullable=False)
     volume_ml = Column(Integer, nullable=False)
-    test_booking_id = Column(Integer, ForeignKey("service_booking.id", ondelete="cascade"), nullable=True)
     drive_id = Column(
         Integer,
         ForeignKey(
@@ -177,12 +188,15 @@ class Donations(Base, SoftDeleteMixin):
         ),
         nullable=True,
     )
+    collected_by = Column(Integer, ForeignKey("users.id", ondelete="cascade"), nullable=False)
+    bag_lot_number = Column(String(50), nullable=False, unique=True)
+    adverse_reaction = Column(Boolean, nullable=True)
+    reaction_notes = Column(String(200), nullable=True)
 
-    test_booking = relationship("ServiceBooking", back_populates="donations", uselist=False)
-    donor = relationship("Donors", back_populates="donations", uselist=False)
+    appointment = relationship("Appointment", back_populates="donations", uselist=False)
     blood_units = relationship("BloodUnit", back_populates="donation", uselist=True)
     drive = relationship("DonationDrive", back_populates="donations", uselist=False)
-
+    collector = relationship("User", back_populates="blood_donations", uselist=False)
 
 
 class BloodUnit(Base, SoftDeleteMixin):
@@ -198,6 +212,7 @@ class BloodUnit(Base, SoftDeleteMixin):
     donation_id = Column(Integer, ForeignKey("blood_bank_donation.id", ondelete="cascade"))
     component_type_id = Column(Integer, ForeignKey("blood_bank_component_types.component_type_id", ondelete="cascade"))
     bank_id = Column(Integer, ForeignKey("blood_bank.id", ondelete="cascade"))
+    product_package = Column(Integer, ForeignKey("product_package.id", ondelete="cascade"))
 
 
     donation = relationship("Donations", back_populates="blood_units")
@@ -205,6 +220,8 @@ class BloodUnit(Base, SoftDeleteMixin):
     bank = relationship("Bank", back_populates="blood_units", uselist=False)
     issue_item = relationship("IssueItem", back_populates="unit", uselist=False)
     transfer_item = relationship("StockTransferItem", back_populates="unit", uselist=False)
+    crossmatches = relationship("Crossmatch", back_populates="blood_unit", uselist=False)
+    package = relationship("ProductPackage", back_populates="blood_units", uselist=False)
 
 
 class ComponentType(Base):
@@ -229,13 +246,18 @@ class Crossmatch(Base, SoftDeleteMixin):
     request_id = Column(Integer, ForeignKey("blood_bank_request.id", ondelete="cascade"))
     donor_id = Column(Integer, ForeignKey("blood_bank_donors.id", ondelete="cascade"))
     recipient_id = Column(Integer, ForeignKey("client.id", ondelete="cascade"))
+    unit_id = Column(Integer, ForeignKey("blood_bank_unit.id", ondelete="cascade"))
     performed_at = Column(DateTime, nullable=False)
     method = Column(String(200), nullable=False)
     note = Column(String(200), nullable=True)
+    is_compatible = Column(Boolean, nullable=False)
+    performed_by = Column(Integer, ForeignKey("users.id", ondelete="cascade"))
 
     request = relationship("BloodRequest", back_populates="crossmatches", uselist=False)
     donor = relationship("Donors", back_populates="crossmatches", uselist=False)
     recipient = relationship("Client", back_populates="crossmatches", uselist=False)
+    blood_unit = relationship("BloodUnit", back_populates="crossmatches", uselist=False)
+    performed_by_user = relationship("User", uselist=False)
 
 
 class DonorScreening(Base, SoftDeleteMixin):
@@ -244,15 +266,18 @@ class DonorScreening(Base, SoftDeleteMixin):
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     donor_id = Column(Integer, ForeignKey("blood_bank_donors.id", ondelete="cascade"))
     screening_date = Column(DateTime, nullable=False)
-    donation_id = Column(Integer, ForeignKey("blood_bank_donation.id", ondelete="cascade"))
+    appointment_id = Column(Integer, ForeignKey("bloodbank_appointments.appointment_id", ondelete="cascade"))
     screened_by = Column(Integer, ForeignKey("users.id", ondelete="cascade"))
     screened_at = Column(DateTime, nullable=False)
     is_eligible = Column(Boolean, nullable=False)
     ineligible_reason = Column(String(200), nullable=True)
     vitals_checked = Column(Boolean, nullable=False)
+    test_booking_id = Column(Integer, ForeignKey("service_booking.id", ondelete="cascade"), nullable=True)
 
+    test_booking = relationship("ServiceBooking", back_populates="screenings", uselist=False)
     donor = relationship("Donors", back_populates="screenings", uselist=False)
     screened_by_user = relationship("User", back_populates="donor_screenings", uselist=False)
+    appointment = relationship("Appointment", back_populates="screening", uselist=False)
 
 
 class DonationDrive(Base):
@@ -277,7 +302,14 @@ class Appointment(Base):
 
     appointment_id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     donor_id = Column(Integer, ForeignKey("blood_bank_donors.id", ondelete="cascade"))
-    branch_id = Column(Integer, ForeignKey("blood_bank.id", ondelete="cascade"))
+    branch_id = Column(
+        Integer,
+        ForeignKey(
+            "business_branch.id",
+            name="fk_bloodbank_appointments_branch_id_business_branch",
+            ondelete="cascade",
+        ),
+    )
     drive_id = Column(
         Integer,
         ForeignKey("blood_bank_donation_drives.drive_id", ondelete="cascade"),
@@ -285,13 +317,18 @@ class Appointment(Base):
     )
     scheduled_at = Column(DateTime, nullable=False)
     donation_type = Column(SqlEnum(DonationType), nullable=False)
-    status = Column(SqlEnum(DonationStatus), nullable=False)
+    status = Column(
+        SqlEnum(DonationStatus),
+        nullable=False,
+        default=DonationStatus.STARTED,
+    )
     created_at = Column(DateTime, nullable=False)
 
     donor = relationship("Donors", back_populates="appointments", uselist=False)
-    facility = relationship("Bank", back_populates="appointments", uselist=False)
+    branch = relationship("BusinessBranch", back_populates="appointments", uselist=False)
     drive = relationship("DonationDrive", back_populates="appointments", uselist=False)
-
+    screening = relationship("DonorScreening", back_populates="appointment", uselist=False)
+    donations = relationship("Donations", back_populates="appointment", uselist=True)
 
 
 class Issue(Base):
@@ -301,15 +338,13 @@ class Issue(Base):
     request_id = Column(Integer, ForeignKey("blood_bank_request.id", ondelete="cascade"))
     issued_by = Column(Integer, ForeignKey("users.id", ondelete="cascade"))
     issued_at = Column(DateTime, nullable=False)
-    received_by = Column(Integer, ForeignKey("users.id", ondelete="cascade"))
+    received_by = Column(String(100), nullable=True)
     transport_temp_c = Column(Numeric(4, 1), nullable=True)
     notes = Column(Text, nullable=True)
-    sales_service_id = Column(Integer, ForeignKey("service_booking.id", ondelete="cascade"), nullable=True)
 
     request = relationship("BloodRequest", back_populates="issues")
     items = relationship("IssueItem", back_populates="issue", cascade="all, delete-orphan")
-    sales_service = relationship("ServiceBooking", back_populates="blood_issue", uselist=False)
-
+    user_issued_by = relationship("User", foreign_keys=[issued_by], uselist=False)
 
 class IssueItem(Base):
     __tablename__ = "blood_bank_issue_items"
