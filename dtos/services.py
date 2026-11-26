@@ -1,11 +1,12 @@
 from datetime import datetime
 from enum import Enum
 from typing import Optional, List
-from pydantic import BaseModel, ConfigDict
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
 from dtos.auth import BasicUserDTO
 from dtos.basic import BasicTransactionDTO
 from dtos.people import ClientDTO, BasicClientDTO, ReferralDTO
+from dtos.sales import BusinessSalesRead
 from models.services.services import ServiceType, StoreVisibility
 
 
@@ -51,6 +52,10 @@ class ServiceBookingDTO(BaseModel):
     lab_booking_completion: float = 0
     booking_status: Optional[str] = None
     result_approval: Optional[CopyApprovedLabBookingResultDTO] = None  # Placeholder for ApprovedLabBookingResultDTO
+    sales: List[BusinessSalesRead] = Field(
+        default_factory=list,
+        validation_alias=AliasChoices("business_sales", "sales"),
+    )
 
     class Config:
         from_attributes = True

@@ -5,9 +5,11 @@ from datetime import date, datetime
 os.environ.setdefault("DATABASE_URL", "postgresql://user:pass@localhost:5432/testdb")
 
 from dtos.lab import DateFilterDTO
-from dtos.transaction import TransactionPackageDTO
+from dtos.services import ServiceBookingDTO
+from dtos.transaction import TransactionDTO, TransactionPackageDTO
 from models.transaction import PackageTransaction, Transaction, TransactionType
 from repos.transaction_repository import TransactionRepository
+from models.services.services import BookingType
 
 
 def test_create_transaction_package():
@@ -92,6 +94,40 @@ def test_get_all_lab_filters_by_laboratory_branch_id():
     filters = " ".join(str(call.args[0]) for call in query.filter.call_args_list)
     assert "laboratory.branch_id = :branch_id_1" in filters
     assert result == {"data": [], "total": 0}
+
+
+def test_get_all_bloodbank_filters_to_bloodbank_product_sales():
+    mock_session = MagicMock()
+    query = MagicMock()
+    transaction = Transaction(id=12)
+    query.filter.return_value = query
+    query.count.return_value = 1
+    query.order_by.return_value = query
+    query.limit.return_value = query
+    query.all.return_value = [transaction]
+    mock_session.query.return_value = query
+
+    repo = TransactionRepository(db_session=mock_session)
+    repo.get_list = MagicMock(return_value={"id": transaction.id})
+
+    result = repo.get_all_bloodbank(branch_id=4)
+
+    bloodbank_sales_filter = query.filter.call_args_list[0].args[0]
+    assert "blood_bank_component_types" in str(bloodbank_sales_filter)
+    assert result == {"data": [{"id": transaction.id}], "total": 1}
+    repo.get_list.assert_called_once_with(transaction, BookingType.Aggregate)
+
+
+def test_sales_are_nested_under_sales_services():
+    service_booking = ServiceBookingDTO(
+        id=3,
+        client_id=5,
+        transaction_id=12,
+        sales=[{"id": 8, "product_id": 7, "quantity": 2}],
+    )
+
+    assert service_booking.sales[0].id == 8
+    assert "sales" not in TransactionDTO.model_fields
 
 
 def test_create_transaction_assigns_branch(monkeypatch):

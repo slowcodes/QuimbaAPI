@@ -148,6 +148,14 @@ def read_transactions(path: str, branch_id: int, limit: int = 15, skip: int = 0,
         results = repo.get_all_dispensaries(branch_id=branch_id)
     elif path == 'enrollments':
         results = repo.get_all_enrollment(branch_id=branch_id)
+    elif path == 'bloodbank':
+        results = repo.get_all_bloodbank(
+            date_filter=date_filter,
+            skip=skip,
+            limit=limit,
+            user_id=user_id,
+            branch_id=branch_id,
+        )
     elif path == 'all':
         results = repo.get_all(
             date_filter=date_filter,

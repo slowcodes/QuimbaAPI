@@ -101,6 +101,129 @@ There are tests under `tests/`.
 pytest
 ```
 
+## Blood-bank dashboard
+
+`GET /api/bloodbank/dashboard?period=week&bank_id=1&timezone=Africa/Lagos`
+returns the blood-bank dashboard response. It requires an authenticated user.
+`period` accepts `today`, `week` (Monday through Sunday), or `month`; it
+defaults to `week`. `bank_id` is optional and can only select a bank in a branch
+assigned to the user. Without it, the response aggregates all non-deleted banks
+in the user's assigned branches. `timezone` is an optional IANA timezone; when
+omitted, the authenticated user's timezone is used if available, otherwise UTC.
+`limit` controls the latest request queue and recent-donation list (default 20,
+maximum 100).
+
+Period boundaries are local calendar midnights converted to UTC. The previous
+comparison window is the immediately preceding UTC interval of exactly the
+same duration. Inventory includes non-deleted, unexpired units in
+`AVAILABLE`, `RESERVED`, `QUARANTINE`, or `RETURNED` status; `total_units`
+includes those four statuses, while available/reserved metrics count only their
+matching status. Expiring units are current inventory expiring before the
+midnight starting the eighth local calendar day (today and the next six days).
+The current request schema only has `STARTED`, `COMPLETED`, `ABORTED`, and
+`DISCARDED` statuses, so `STARTED` is treated as active/pending and
+`COMPLETED`, `ABORTED`, and `DISCARDED` are terminal. Urgency order is
+emergency, urgent, then routine.
+
+The codebase does not define a cross-component volume conversion. For this
+dashboard, **one collected unit is 450 mL** (the standard whole-blood bag
+volume); fractional results are rounded to one decimal place. Collection
+activity includes `STARTED` and `COMPLETED` donations so a newly created
+donation appears on the next read, while aborted/discarded donations do not
+count toward collected volume. The total-inventory change compares current
+eligible units collected in each window; donor changes compare donor clients'
+person enrollment dates. The endpoint does not cache responses.
+
+Example successful response:
+
+```json
+{
+  "period": "week",
+  "period_start": "2026-11-09T00:00:00Z",
+  "period_end": "2026-11-16T00:00:00Z",
+  "last_updated_at": "2026-11-10T09:30:00Z",
+  "metrics": {
+    "total_units": 1284,
+    "total_units_change_percent": 8.2,
+    "pending_requests": 18,
+    "urgent_requests": 5,
+    "registered_donors": 2486,
+    "registered_donors_change_percent": 12.4,
+    "expiring_units": 24
+  },
+  "inventory": {
+    "total_units": 1284,
+    "available_units": 1102,
+    "reserved_units": 182,
+    "available_percent": 85.8,
+    "reserved_percent": 14.2,
+    "groups": [{"blood_group": "A", "rh_factor": "POS", "units": 340}]
+  },
+  "donation_activity": {
+    "units_collected": 344.0,
+    "change_percent": 9.6,
+    "daily": [{"date": "2026-11-10", "day_label": "Tue", "units": 34.0}]
+  },
+  "request_queue": [{
+    "request": {
+      "id": 4108,
+      "blood_group": "O",
+      "rh_factor": "NEG",
+      "urgency_level": "EMERGENCY",
+      "status": "STARTED",
+      "requested_at": "2026-11-10T08:42:00Z",
+      "needed_by": "2026-11-10T12:00:00Z",
+      "clinical_indication": null
+    },
+    "facility": "St. Mary's Medical Center",
+    "component": "Packed red cells",
+    "units": 4,
+    "received_at": "2026-11-10T08:42:00Z",
+    "received_label": "12 min ago"
+  }],
+  "expiring_units": [{
+    "unit": {
+      "id": 88021,
+      "blood_group": "O",
+      "rh_factor": "POS",
+      "volume_ml": 450,
+      "status": "AVAILABLE",
+      "collected_at": "2026-10-28T10:00:00Z",
+      "expires_at": "2026-11-12T00:00:00Z",
+      "donation_id": 73018,
+      "component_type_id": 1,
+      "bank_id": 1
+    },
+    "component": "Red blood cells",
+    "days_until_expiry": 2
+  }],
+  "recent_donations": [{
+    "donation": {
+      "id": 73018,
+      "appointment_id": 73018,
+      "donor_id": 2001,
+      "donation_type": "WHOLE_BLOOD",
+      "status": "COMPLETED",
+      "collected_at": "2026-11-10T09:18:00Z",
+      "volume_ml": 450,
+      "drive_id": 1,
+      "bag_lot_number": "DEMO-73018",
+      "adverse_reaction": false,
+      "reaction_notes": null,
+      "is_deleted": false
+    },
+    "donor": {"id": 2001, "display_name": "Jordan Lee"},
+    "blood_group_label": "O+"
+  }]
+}
+```
+
+Example error response (invalid period, HTTP 400):
+
+```json
+{"detail": "Invalid period. Expected today, week, or month."}
+```
+
 ## Common Issues
 - **Missing DATABASE_URL**: `db.py` reads `DATABASE_URL` from the environment. Set it before starting the app.
 - **Redis not running**: some endpoints use caching. Start Redis or update `main.py` to point to your Redis host.

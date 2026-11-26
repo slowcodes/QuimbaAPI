@@ -5,8 +5,7 @@ from sqlalchemy import Enum as SqlEnum
 from sqlalchemy.orm import DeclarativeBase
 
 from dtos.people import BasicPersonDTO, ClientDTO
-from dtos.product import ProductPackageDTO
-from dtos.sales import SalesPriceCodeDTO
+from dtos.product import ProductDTO
 from models.bloodbank import (
     AuditLog,
     Appointment,
@@ -144,15 +143,14 @@ for resource_name, model in BLOOD_BANK_RESOURCES.items():
     globals()[update_dto.__name__] = update_dto
     globals()[read_dto.__name__] = read_dto
 
-# Blood unit creation can include a new package and its price code. Keep the
-# persisted foreign key field while accepting these related objects in POST.
-BloodUnitCreateDTO = create_model(
-    "BloodUnitCreateDTO",
-    __base__=BLOOD_BANK_CREATE_DTOS["units"],
-    package=(Optional[ProductPackageDTO], None),
+# A blood component type can be associated with a product and its packages.
+ComponentTypeCreateDTO = create_model(
+    "ComponentTypeCreateDTO",
+    __base__=BLOOD_BANK_CREATE_DTOS["component-types"],
+    product=(Optional[ProductDTO], None),
 )
-BLOOD_BANK_CREATE_DTOS["units"] = BloodUnitCreateDTO
-globals()[BloodUnitCreateDTO.__name__] = BloodUnitCreateDTO
+BLOOD_BANK_CREATE_DTOS["component-types"] = ComponentTypeCreateDTO
+globals()[ComponentTypeCreateDTO.__name__] = ComponentTypeCreateDTO
 
 
 _blood_request_item_fields = {
@@ -220,9 +218,18 @@ class DonorReadDTO(BLOOD_BANK_READ_DTOS["donors"]):
 BLOOD_BANK_READ_DTOS["donors"] = DonorReadDTO
 
 
+class ComponentTypeReadDTO(BLOOD_BANK_READ_DTOS["component-types"]):
+    product: Optional[ProductDTO] = None
+
+    model_config = ConfigDict(from_attributes=True, extra="forbid")
+
+
+globals()["ComponentTypeReadDTO"] = ComponentTypeReadDTO
+BLOOD_BANK_READ_DTOS["component-types"] = ComponentTypeReadDTO
+
+
 class BloodUnitReadDTO(BLOOD_BANK_READ_DTOS["units"]):
-    component: Optional[BLOOD_BANK_READ_DTOS["component-types"]] = None
-    package: Optional[ProductPackageDTO] = None
+    component: Optional[ComponentTypeReadDTO] = None
 
     model_config = ConfigDict(from_attributes=True, extra="forbid")
 

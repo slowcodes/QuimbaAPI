@@ -19,6 +19,7 @@ class ProductPackageDTO(BaseModel):
 
 class ProductDTO(BaseModel):
     id: Optional[int] = None
+    branch_id: Optional[int] = None
     manufacturer: Optional[str] = None
     brand_name: Optional[str] = None
     product_name: str

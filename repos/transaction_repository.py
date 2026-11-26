@@ -10,6 +10,7 @@ from dtos.consultant import ConsultationQueueDTO
 from dtos.lab import DateFilterDTO, LabServicesQueueDTO, LabResultByQueueDTO
 from dtos.people import BasicClientDTO
 from dtos.pharmacy.dispensed import DispensedPrescriptionRead
+from dtos.sales import BusinessSalesRead
 from dtos.transaction import TransactionDTO, TransactionPackageDTO, ReferredTransactionSettlementResponseDTO
 from models.auth import User
 from models.client import Person, Client
@@ -24,6 +25,7 @@ from models.lab.lab import (
     SampleResult,
 )
 from models.pharmacy import DispensedPrescriptionDetail, PrescriptionDetail, Drug
+from models.product import Product
 from models.sales import BusinessSales
 from models.services.services import ServiceBooking, BookingStatus, Bundles, ServiceBookingDetail, BookingType
 from models.transaction import Transaction, TransactionType, ReferredTransaction, PackageTransaction, \
@@ -246,6 +248,47 @@ class TransactionRepository:
         return {
             "data": [self.get_list(datum, BookingType.Aggregate) for datum in results],
             "total": total
+        }
+
+    def get_all_bloodbank(
+            self,
+            date_filter: Optional[DateFilterDTO] = None,
+            skip: int = 0,
+            limit: int = 100,
+            user_id: Optional[int] = None,
+            branch_id: Optional[int] = None,
+    ):
+        query = self.db_session.query(Transaction).filter(
+            Transaction.sales.any(
+                BusinessSales.product.has(
+                    Product.blood_bank_component_types.any()
+                )
+            )
+        )
+
+        if branch_id is not None:
+            query = query.filter(Transaction.business_branch_id == branch_id)
+
+        if user_id is not None:
+            query = query.filter(Transaction.user_id == user_id)
+
+        start_date, last_date = self._date_range_from_filter(date_filter)
+        query = self._apply_date_filter(query, Transaction.transaction_date, start_date, last_date)
+
+        status_value = getattr(date_filter, "status", None)
+        if status_value in ("Open", "Closed"):
+            query = query.filter(Transaction.transaction_status == status_value)
+
+        total = query.count()
+        query = query.order_by(Transaction.id.desc(), Transaction.transaction_date.desc())
+        if skip:
+            query = query.offset(skip)
+        if limit:
+            query = query.limit(limit)
+
+        return {
+            "data": [self.get_list(transaction, BookingType.Aggregate) for transaction in query.all()],
+            "total": total,
         }
 
     def get_daily_transactions(self, report_date: date):
@@ -535,7 +578,7 @@ class TransactionRepository:
                         sale.dispensed_prescriptions[0]) if sale.dispensed_prescriptions else None
                     if dispensed:
                         dispensary_list.append({
-                            'pack': dispensed.sale.package.package_container.value,
+                            'pack': dispensed.sale.package.package_container,
                             'selling_price': dispensed.sale.package.sales_price_code.selling_price,
                             'quantity': dispensed.sale.quantity if dispensed else 0,
                             'product': dispensed.sale.product.product_name,
@@ -557,6 +600,17 @@ class TransactionRepository:
 
         if not tx.get('sales_services'):
             tx['sales_services'] = {}
+        sales_services = tx['sales_services']
+        sales_services.setdefault('sales', [])
+        included_sale_ids = {
+            sale.get('id')
+            for sale in sales_services['sales']
+            if sale.get('id') is not None
+        }
+        for sale in model.sales:
+            if sale.id not in included_sale_ids:
+                sales_services['sales'].append(BusinessSalesRead.from_orm(sale).dict())
+                included_sale_ids.add(sale.id)
         if bookingType in (
                 BookingType.Consultation,
                 BookingType.Appointment,

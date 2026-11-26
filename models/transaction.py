@@ -36,7 +36,7 @@ class Transaction(Base, SoftDeleteMixin):
     transaction_status = Column(SqlEnum(TransactionType), default=TransactionType.Open)
     business_branch_id = Column(Integer, ForeignKey("business_branch.id", ondelete="cascade"))
 
-    # sales = relationship("BusinessSales", back_populates="transaction")
+    sales = relationship("BusinessSales", back_populates="transaction", uselist=True)
     client_service_carts = relationship("ClientServiceCart", back_populates="transaction")
     sales_services = relationship("ServiceBooking", back_populates="transaction", uselist=False,
                                   cascade="all, delete-orphan", passive_deletes=True)

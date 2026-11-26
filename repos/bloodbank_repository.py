@@ -12,6 +12,7 @@ from models.bloodbank import (
     BloodRequest,
     BloodRequestItem,
     BloodUnit,
+    ComponentType,
     Crossmatch,
     DonorScreening,
     Donors,
@@ -56,10 +57,11 @@ class BloodBankRepository:
             query = query.options(*self._blood_request_details_load_options())
         elif model is Issue:
             query = query.options(*self._issue_details_load_options())
+        elif model is ComponentType:
+            query = query.options(joinedload(ComponentType.product))
         elif model is BloodUnit:
             query = query.options(
-                joinedload(BloodUnit.component),
-                joinedload(BloodUnit.package),
+                joinedload(BloodUnit.component).joinedload(ComponentType.product),
             )
         return (
             query.order_by(*model.__table__.primary_key.columns)
@@ -135,10 +137,11 @@ class BloodBankRepository:
             query = query.options(*self._blood_request_details_load_options())
         elif model is Issue:
             query = query.options(*self._issue_details_load_options())
+        elif model is ComponentType:
+            query = query.options(joinedload(ComponentType.product))
         elif model is BloodUnit:
             query = query.options(
-                joinedload(BloodUnit.component),
-                joinedload(BloodUnit.package),
+                joinedload(BloodUnit.component).joinedload(ComponentType.product),
             )
         return query.one_or_none()
 
@@ -217,7 +220,8 @@ class BloodBankRepository:
             ),
             selectinload(BloodRequest.crossmatches)
             .joinedload(Crossmatch.blood_unit)
-            .joinedload(BloodUnit.component),
+            .joinedload(BloodUnit.component)
+            .joinedload(ComponentType.product),
             selectinload(BloodRequest.crossmatches)
             .joinedload(Crossmatch.performed_by_user)
             .joinedload(User.person),

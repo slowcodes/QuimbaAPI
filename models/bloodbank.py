@@ -10,6 +10,7 @@ from sqlalchemy import (
     Boolean,
     Text,
     Numeric,
+    Index,
 )
 from sqlalchemy.orm import relationship
 
@@ -212,8 +213,6 @@ class BloodUnit(Base, SoftDeleteMixin):
     donation_id = Column(Integer, ForeignKey("blood_bank_donation.id", ondelete="cascade"))
     component_type_id = Column(Integer, ForeignKey("blood_bank_component_types.component_type_id", ondelete="cascade"))
     bank_id = Column(Integer, ForeignKey("blood_bank.id", ondelete="cascade"))
-    product_package = Column(Integer, ForeignKey("product_package.id", ondelete="cascade"))
-
 
     donation = relationship("Donations", back_populates="blood_units")
     component = relationship("ComponentType", back_populates="blood_units", uselist=False)
@@ -221,7 +220,6 @@ class BloodUnit(Base, SoftDeleteMixin):
     issue_item = relationship("IssueItem", back_populates="unit", uselist=False)
     transfer_item = relationship("StockTransferItem", back_populates="unit", uselist=False)
     crossmatches = relationship("Crossmatch", back_populates="blood_unit", uselist=False)
-    package = relationship("ProductPackage", back_populates="blood_units", uselist=False)
 
 
 class ComponentType(Base):
@@ -234,7 +232,9 @@ class ComponentType(Base):
     storage_temp_min_c = Column(Integer, nullable=False)
     storage_temp_max_c = Column(Integer, nullable=False)
     default_volume_ml  = Column(Integer, nullable=False)
+    product_id = Column(Integer, ForeignKey("product.id", ondelete="cascade"))
 
+    product = relationship("Product", back_populates="blood_bank_component_types", uselist=False)
     blood_units = relationship("BloodUnit", back_populates="component", uselist=True)
     request_items = relationship("BloodRequestItem", back_populates="component_type", uselist=True)
 
@@ -440,3 +440,30 @@ class AuditLog(Base):
     ip_address = Column(String(45), nullable=True)  # IPv6 max length is 45 characters
     user_agent = Column(String(200), nullable=True)
     created_at  = Column(DateTime, nullable=False)
+
+
+Index(
+    "ix_blood_bank_unit_dashboard",
+    BloodUnit.bank_id,
+    BloodUnit.status,
+    BloodUnit.expires_at,
+    BloodUnit.is_deleted,
+)
+Index(
+    "ix_blood_bank_request_dashboard",
+    BloodRequest.status,
+    BloodRequest.urgency_level,
+    BloodRequest.requested_at,
+    BloodRequest.is_deleted,
+)
+Index(
+    "ix_blood_bank_donation_dashboard",
+    Donations.status,
+    Donations.collected_at,
+    Donations.is_deleted,
+)
+Index(
+    "ix_blood_bank_donors_dashboard",
+    Donors.status,
+    Donors.is_deleted,
+)

@@ -13,7 +13,7 @@ class BusinessSales(Base, SoftDeleteMixin):
     __tablename__ = "sales"
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
-    package_id = Column(Integer, ForeignKey("pharmacy_drug_form_package.id", ondelete="cascade"))
+    package_id = Column(Integer, ForeignKey("product_package.id", ondelete="cascade"))
     transaction_id = Column(BIGINT, ForeignKey("transaction.id", ondelete="cascade")) # Causes cyclic depenency issues. Re-evaluate related usage.
     sale_service_id = Column(Integer, ForeignKey("service_booking.id", ondelete="cascade"))
     per_package_sales_code_id = Column(Integer, ForeignKey("sales_price_code.id"))
@@ -21,6 +21,8 @@ class BusinessSales(Base, SoftDeleteMixin):
     product_id = Column(Integer, ForeignKey("product.id", ondelete="cascade"))
 
     sales_service = relationship("ServiceBooking", back_populates="business_sales")
+    transaction = relationship("Transaction", back_populates="sales")
+    package = relationship("ProductPackage", back_populates="sales")
     sales_price_code = relationship("SalesPriceCode", back_populates="sale")
     product = relationship("Product", back_populates="sales")
     dispensed_prescriptions = relationship("DispensedPrescriptionDetail", back_populates="sale")

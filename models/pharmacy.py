@@ -79,6 +79,7 @@ class Pharmacy(Base, SoftDeleteMixin):
         "PharmacyHierarchy", foreign_keys="[PharmacyHierarchy.pharmacy_id]", backref="child_pharmacy"
     )
     prescriptions = relationship("Prescription", back_populates="pharmacy", cascade="all, delete-orphan")
+    branch_drugs = relationship("PharmacyBranchDrug", back_populates="pharmacy", cascade="all, delete-orphan")
 
 
 class PharmacyHierarchy(Base, SoftDeleteMixin):
@@ -129,6 +130,7 @@ class Drug(Base, SoftDeleteMixin):
     prescription_details = relationship("PrescriptionDetail", back_populates="drug", cascade="all, delete-orphan")
     allergies = relationship("DrugAllergy", back_populates="drug", cascade="all, delete-orphan")
     drug_forms = relationship("DrugForm", back_populates="drug", cascade="all, delete-orphan")
+    branch_drugs = relationship("PharmacyBranchDrug", back_populates="drug", cascade="all, delete-orphan")
 
 
 class PharmacyDrugMovement(Base):
@@ -150,7 +152,7 @@ class DrugForm(Base, SoftDeleteMixin):
 
     # relationships
     drug = relationship("Drug", back_populates="drug_forms")
-    form_packages = relationship("PharmDrugFormPackage", back_populates="form", cascade="all, delete-orphan")
+    pharmacy_drug_form_package = relationship("PharmDrugFormPackage", back_populates="pharmacy_drug_form", cascade="all, delete-orphan")
 
 
 class PharmDrugFormPackage(Base, SoftDeleteMixin):
@@ -160,9 +162,24 @@ class PharmDrugFormPackage(Base, SoftDeleteMixin):
     form_id = Column(Integer, ForeignKey("pharmacy_drug_form.id", ondelete="cascade"))
     product_package_id = Column(Integer, ForeignKey("product_package.id", ondelete="cascade"))
 
-    form = relationship("DrugForm", back_populates="form_packages")
+    pharmacy_drug_form = relationship("DrugForm", back_populates="pharmacy_drug_form_package")
     product_barcode = relationship("Barcode", back_populates="pharmacy_drug_form_package")
     product_package = relationship("ProductPackage", back_populates="pharmacy_drug_form_package")
+    pharmacy_branch_drug = relationship("PharmacyBranchDrug", back_populates="pharmacy_drug_form_package")
+
+
+class PharmacyBranchDrug(Base, SoftDeleteMixin):
+    __tablename__ = "pharmacy_branch_drug"
+    id = Column(Integer, primary_key=True, index=True)
+    pharmacy_id = Column(Integer, ForeignKey("pharmacy.id", ondelete="cascade"))
+    drug_id = Column(Integer, ForeignKey("pharmacy_drug.id", ondelete="cascade"))
+    quantity = Column(Integer, default=0)
+    pharmacy_drug_form_package_id = Column(Integer, ForeignKey("pharmacy_drug_form_package.id", ondelete="cascade"))
+
+    pharmacy_drug_form_package = relationship("PharmDrugFormPackage", back_populates="pharmacy_branch_drug")
+    pharmacy = relationship("Pharmacy", back_populates="branch_drugs")
+    drug = relationship("Drug", back_populates="branch_drugs")
+
 
 class PrescriptionStatus(str, Enum):
     Pending = 'Pending'

@@ -3,8 +3,6 @@ from typing import Optional
 from pydantic import BaseModel
 from datetime import datetime, date
 
-from models.product import PackagingType
-
 
 class SalesPriceCodeDTO(BaseModel):
     id: Optional[int] = None
@@ -44,12 +42,11 @@ class TransactionCopyDTO(BaseModel):
         from_attributes = True
 
 
-class PharmDrugPackageCopyDTO(BaseModel):
+class SalesProductPackageDTO(BaseModel):
     id: Optional[int] = None
-    form_id: Optional[int] = None
-    package_container: Optional[PackagingType] = None
+    product_id: Optional[int] = None
+    package_container: Optional[str] = None
     sales_price_code_id: Optional[int] = None
-
     sales_price_code: Optional[SalesPriceCodeDTO] = None
 
     class Config:
@@ -70,7 +67,7 @@ class ProductCopyDTO(BaseModel):
 class BusinessSalesRead(BusinessSalesBase):
     id: int
     transaction: Optional[TransactionCopyDTO] = None
-    package: Optional[PharmDrugPackageCopyDTO] = None
+    package: Optional[SalesProductPackageDTO] = None
     product: Optional[ProductCopyDTO] = None
 
     class Config:

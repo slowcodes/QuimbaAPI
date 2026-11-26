@@ -18,6 +18,7 @@ from models.bloodbank import (
     BloodRequest,
     BloodRequestItem,
     BloodUnit,
+    ComponentType,
     Crossmatch,
     DonorScreening,
     Donations,
@@ -25,7 +26,7 @@ from models.bloodbank import (
     Issue,
     IssueItem,
 )
-from models.product import ProductPackage
+from models.product import Product, ProductPackage
 from models.sales import SalesPriceCode
 from repos.bloodbank_repository import BloodBankRepository
 from security.dependencies import get_current_active_user
@@ -221,32 +222,34 @@ def _register_resource(resource_path, model):
     if model is not AuditLog:
         def create_record(payload, db: Session, current_user):
             values = payload.model_dump(exclude_unset=True)
-            if model is BloodUnit:
-                package_values = values.pop("package", None)
-                if package_values is not None:
-                    sales_price_code_values = package_values.pop("sales_price_code", None)
-                    package_values.pop("id", None)
-                    if sales_price_code_values is not None:
-                        sales_price_code_values.pop("id", None)
-                        sales_price_code = SalesPriceCode(**sales_price_code_values)
-                        db.add(sales_price_code)
-                        db.flush()
-                        package_values["sales_price_code_id"] = sales_price_code.id
-                    package_values = {
-                        key: value
-                        for key, value in package_values.items()
-                        if key in {column.name for column in ProductPackage.__table__.columns}
-                        and key != "id"
-                    }
-                    # The package DTO's generated example uses 0 for optional
-                    # IDs. ProductPackage.product_id is nullable, so don't turn
-                    # that placeholder into a foreign-key reference.
-                    if package_values.get("product_id") == 0:
-                        package_values["product_id"] = None
-                    package = ProductPackage(**package_values)
-                    db.add(package)
+            if model is ComponentType:
+                product_values = values.pop("product", None)
+                if product_values is not None:
+                    package_values_list = product_values.pop("product_package", None) or []
+                    product_values.pop("id", None)
+                    product = Product(**product_values)
+                    db.add(product)
                     db.flush()
-                    values["product_package"] = package.id
+                    for package_values in package_values_list:
+                        sales_price_code_values = package_values.pop("sales_price_code", None)
+                        package_values.pop("id", None)
+                        package_values.pop("product_barcode", None)
+                        package_values.pop("parent_package_id", None)
+                        package_values.pop("quantity_per_parent", None)
+                        if sales_price_code_values is not None:
+                            sales_price_code_values.pop("id", None)
+                            sales_price_code = SalesPriceCode(**sales_price_code_values)
+                            db.add(sales_price_code)
+                            db.flush()
+                            package_values["sales_price_code_id"] = sales_price_code.id
+                        package_values = {
+                            key: value
+                            for key, value in package_values.items()
+                            if key in {column.name for column in ProductPackage.__table__.columns}
+                        }
+                        package_values["product_id"] = product.id
+                        db.add(ProductPackage(**package_values))
+                    values["product_id"] = product.id
             if model is Appointment:
                 values["created_at"] = datetime.utcnow()
             elif model is DonorScreening:

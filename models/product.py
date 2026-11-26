@@ -16,6 +16,7 @@ class Product(Base, SoftDeleteMixin):
     manufacturer = Column(String(100))  # Manufacturer of the drug
     branch_id = Column(Integer, ForeignKey("business_branch.id", ondelete="cascade"))
 
+
     pharmacy_drug = relationship("Drug", back_populates="product")  # Use string reference
     product_package = relationship("ProductPackage", back_populates="product")
     business_branch = relationship("BusinessBranch", back_populates="products")
@@ -24,6 +25,7 @@ class Product(Base, SoftDeleteMixin):
         Index('ix_brand_name', 'brand_name'),
     )
     sales = relationship("BusinessSales", back_populates="product")
+    blood_bank_component_types = relationship("ComponentType", back_populates="product", uselist=True)
 
 
 class PackagingType(str, Enum):
@@ -72,9 +74,8 @@ class ProductPackage(Base, SoftDeleteMixin):
 
     # barcode = relationship("Barcode", back_populates="product_packaging")
     sales_price_code = relationship("SalesPriceCode", back_populates="product_package")
-    # sales = relationship("BusinessSales", back_populates="product_package")
+    sales = relationship("BusinessSales", back_populates="package")
     product = relationship("Product", back_populates="product_package")
-    blood_units = relationship("BloodUnit", back_populates="package", uselist=True)
     pharmacy_drug_form_package = relationship("PharmDrugFormPackage", back_populates="product_package", uselist=True)
 
 

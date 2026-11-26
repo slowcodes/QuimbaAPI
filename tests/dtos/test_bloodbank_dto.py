@@ -125,15 +125,17 @@ def test_test_booking_id_belongs_to_donor_screening_dtos():
     assert "test_booking_id" not in donation_read_dto.model_fields
 
 
-def test_blood_unit_product_package_is_in_create_update_and_read_dtos():
-    create_dto = BLOOD_BANK_CREATE_DTOS["units"]
-    update_dto = BLOOD_BANK_UPDATE_DTOS["units"]
-    read_dto = BLOOD_BANK_READ_DTOS["units"]
+def test_component_type_product_is_in_create_update_and_read_dtos():
+    create_dto = BLOOD_BANK_CREATE_DTOS["component-types"]
+    update_dto = BLOOD_BANK_UPDATE_DTOS["component-types"]
+    read_dto = BLOOD_BANK_READ_DTOS["component-types"]
 
-    assert not create_dto.model_fields["product_package"].is_required()
-    assert "product_package" in update_dto.model_fields
-    assert read_dto.model_fields["product_package"].annotation == int | None
-    assert "package" in read_dto.model_fields
+    assert not create_dto.model_fields["product_id"].is_required()
+    assert "product_id" in update_dto.model_fields
+    assert read_dto.model_fields["product_id"].annotation == int | None
+    assert "product" in create_dto.model_fields
+    assert "product" in read_dto.model_fields
+    assert "product_id" not in BLOOD_BANK_CREATE_DTOS["units"].model_fields
 
 
 def test_screened_by_is_not_client_managed():

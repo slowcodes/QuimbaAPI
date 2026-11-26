@@ -13,6 +13,7 @@ from models.client import Client, Lga, Occupation, Person, Privacy, State
 from models.bloodbank import (
     Appointment,
     BloodGroup,
+    ComponentType,
     BloodUnit,
     DonorScreening,
     DonationStatus,
@@ -22,6 +23,8 @@ from models.bloodbank import (
     UnitStatus,
 )
 from models.services.services import ServiceBooking
+from models.product import Product
+from models.product import ProductPackage
 from routers.bloodbank_router import bloodbank_router
 from security.dependencies import get_current_active_user
 
@@ -172,6 +175,9 @@ def test_list_units_filters_by_bank_id():
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
+    Product.__table__.create(engine)
+    ProductPackage.__table__.create(engine)
+    ComponentType.__table__.create(engine)
     BloodUnit.__table__.create(engine)
 
     with Session(engine) as session:
@@ -185,7 +191,6 @@ def test_list_units_filters_by_bank_id():
                     collected_at=datetime(2026, 11, 15, 9),
                     expires_at=datetime(2026, 12, 15, 9),
                     bank_id=1,
-                    product_package=1,
                 ),
                 BloodUnit(
                     blood_group=BloodGroup.A,
@@ -195,7 +200,6 @@ def test_list_units_filters_by_bank_id():
                     collected_at=datetime(2026, 11, 15, 9),
                     expires_at=datetime(2026, 12, 15, 9),
                     bank_id=2,
-                    product_package=1,
                 ),
             ]
         )
@@ -208,5 +212,36 @@ def test_list_units_filters_by_bank_id():
         assert response.status_code == 200
         assert len(response.json()) == 1
         assert response.json()[0]["bank_id"] == 1
+
+    engine.dispose()
+
+
+def test_create_component_type_with_product_details():
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Product.__table__.create(engine)
+    ProductPackage.__table__.create(engine)
+    ComponentType.__table__.create(engine)
+
+    with Session(engine) as session:
+        response = create_client(session).post(
+            "/api/blood-bank/component-types",
+            json={
+                "code": "WHOLE",
+                "name": "Whole blood",
+                "shelf_life_days": 35,
+                "storage_temp_min_c": 2,
+                "storage_temp_max_c": 6,
+                "default_volume_ml": 450,
+                "product": {"product_name": "Whole blood"},
+            },
+        )
+
+        assert response.status_code == 201
+        assert response.json()["product_id"] is not None
+        assert response.json()["product"]["product_name"] == "Whole blood"
 
     engine.dispose()

@@ -1,8 +1,7 @@
-from dataclasses import Field
 from typing import Optional, List
-from pydantic import BaseModel, field_serializer
+from pydantic import BaseModel, Field, field_validator
 
-from dtos.product import ProductDTO
+from dtos.product import ProductDTO, ProductPackageDTO
 from dtos.sales import SalesPriceCodeDTO
 from models.pharmacy import Form
 from models.product import PackagingType
@@ -32,17 +31,26 @@ class DrugGroupTagDTO(BaseModel):
 class PharmDrugPackageDTO(BaseModel):
     id: Optional[int] = None
     form_id: Optional[int] = None
+    product_package_id: Optional[int] = None
+    product_package: Optional[ProductPackageDTO] = None
     package_container: Optional[PackagingType] = None
     sales_price_code_id: Optional[int] = None
-
     sales_price_code: Optional[SalesPriceCodeDTO] = None
-    # product_barcode: Optional[List[Optional[str]]] = []
+    product_barcode: Optional[List[Optional[str]]] = Field(default_factory=list)
     parent_package_id: Optional[int] = None
     quantity_per_parent: Optional[int] = None
 
-    # @field_serializer("product_barcode")
-    # def serialize_barcode(self, barcodes):
-    #     return [b.code if hasattr(b, "code") else b for b in barcodes]
+    @field_validator("product_barcode", mode="before")
+    @classmethod
+    def serialize_product_barcodes(cls, barcodes):
+        if barcodes is None:
+            return None
+        if not isinstance(barcodes, (list, tuple)):
+            barcodes = [barcodes]
+        return [
+            barcode.barcode if hasattr(barcode, "barcode") else barcode
+            for barcode in barcodes
+        ]
 
     class Config:
         from_attributes = True

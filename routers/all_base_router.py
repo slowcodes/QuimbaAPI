@@ -24,8 +24,10 @@ from routers.supply_router import supply_router
 from routers.transaction_router import transaction_router
 from routers.upload_router import upload_router
 from routers.bloodbank_router import bloodbank_router
+from routers.bloodbank_dashboard_router import bloodbank_dashboard_router
 
 base_routers = [
+    bloodbank_dashboard_router,
     bloodbank_router,
     product_router,
     transaction_router,

@@ -3,6 +3,7 @@ from typing import List, Optional
 from dtos.product import ProductPackageDTO
 from dtos.sales import SalesPriceCodeDTO
 from models.product import Product, Barcode, ProductPackage
+from models.pharmacy import PharmDrugFormPackage
 from models.sales import SalesPriceCode
 from repos.base_repository import BaseRepository
 
@@ -21,7 +22,12 @@ class ProductRepository(BaseRepository):
         return self.db.query(Product).filter(Product.manufacturer == manufacturer).all()
 
     def get_product_barcode(self, product_packaging_id: int) -> List[str]:
-        barcodes = self.db.query(Barcode).filter(Barcode.product_packaging_id == product_packaging_id).all()
+        barcodes = (
+            self.db.query(Barcode)
+            .join(PharmDrugFormPackage, Barcode.product_packaging_id == PharmDrugFormPackage.id)
+            .filter(PharmDrugFormPackage.product_package_id == product_packaging_id)
+            .all()
+        )
 
         codes = []
         for barcode in barcodes:

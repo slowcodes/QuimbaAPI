@@ -18,6 +18,7 @@ from models.bloodbank import (
     UnitStatus,
 )
 from models.client import Person
+from models.product import Product
 from routers.bloodbank_router import bloodbank_router
 from security.dependencies import get_current_active_user
 
@@ -30,6 +31,7 @@ def test_crossmatch_routes_use_authenticated_performer():
     )
     Person.__table__.create(engine)
     User.__table__.create(engine)
+    Product.__table__.create(engine)
     ComponentType.__table__.create(engine)
     BloodUnit.__table__.create(engine)
     Crossmatch.__table__.create(engine)
@@ -40,7 +42,6 @@ def test_crossmatch_routes_use_authenticated_performer():
         session.add(User(id=73, username="crossmatch-operator"))
         component = ComponentType(
             component_type_id=5,
-            product_package=1,
             code="RBC",
             name="Red Blood Cells",
             shelf_life_days=42,
@@ -58,7 +59,6 @@ def test_crossmatch_routes_use_authenticated_performer():
             expires_at=datetime(2026, 12, 17, 9),
             bank_id=1,
             component_type_id=5,
-            product_package=1,
         )
         other_unit = BloodUnit(
             id=13,
@@ -70,7 +70,6 @@ def test_crossmatch_routes_use_authenticated_performer():
             expires_at=datetime(2026, 12, 17, 10),
             bank_id=1,
             component_type_id=5,
-            product_package=1,
         )
         session.add_all([component, unit, other_unit])
         session.commit()

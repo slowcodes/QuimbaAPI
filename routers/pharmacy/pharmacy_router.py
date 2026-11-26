@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from db import get_db
 from repos.pharmacy.drug_group_repository import DrugGroupRepository
 from repos.supply_repository import SupplyRepository
+from repos.pharmacy.pharmacy_repository import PharmacyRepository
 
 pharmacy_router = APIRouter(
     prefix="/api/pharmacy",
@@ -19,6 +20,10 @@ def get_supply_repository(db: Session = Depends(get_db)):
     return SupplyRepository(db)
 
 
+def get_pharmacy_repository(db: Session = Depends(get_db)):
+    return PharmacyRepository(db)
+
+
 @pharmacy_router.get("/stock/")
 def get_all_drug_groups(skip: int = Query(0), limit: int = Query(100),
                         repo: SupplyRepository = Depends(get_supply_repository),*, 
@@ -28,3 +33,35 @@ def get_all_drug_groups(skip: int = Query(0), limit: int = Query(100),
     Get all drug groups with optional pagination.
     """
     return repo.pharmacy_inventory(skip=skip, limit=limit)
+
+
+@pharmacy_router.post("/packages/{package_id}/resolve")
+def resolve_drug_form_package(
+    package_id: int,
+    product_id: int | None = Query(None),
+    repo: PharmacyRepository = Depends(get_pharmacy_repository),
+    *,
+    current_user: Annotated[UserDTO, Depends(get_current_active_user)],
+):
+    """Resolve a product package to its pharmacy drug-form package link."""
+    try:
+        package_link = repo.resolve_drug_form_package(package_id, product_id)
+        if package_link is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"No drug form is available for package id {package_id}",
+            )
+        repo.db.commit()
+        return {
+            "id": package_link.id,
+            "form_id": package_link.form_id,
+            "product_package_id": package_link.product_package_id,
+        }
+    except HTTPException:
+        raise
+    except Exception as exc:
+        repo.db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Failed to resolve pharmacy package: {exc}",
+        ) from exc

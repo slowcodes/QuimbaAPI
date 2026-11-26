@@ -3,7 +3,7 @@ from typing import List, Optional
 from sqlalchemy.orm import Session
 
 from dtos.pharmacy.drug import DrugDTO, DrugInfoDTO, DrugGroupDTO, DrugFormDTO, PharmDrugPackageDTO
-from dtos.product import ProductDTO
+from dtos.product import ProductDTO, ProductPackageDTO
 from models.pharmacy import Drug, DrugGroupTag, DrugGroup, DrugForm, PharmDrugFormPackage
 from models.product import Product, ProductPackage, Barcode, PackageHierarchy
 from models.sales import SalesPriceCode
@@ -37,15 +37,19 @@ class DrugRepository(BaseRepository):
                 PharmDrugFormPackage.form_id == form.id).all()
             packs = []
             for pack in form_packages:
-                spc = self.sales_repository.get_sales_code(pack.sales_price_code_id)
+                product_package = pack.product_package
+                if product_package is None:
+                    continue
+                spc = self.sales_repository.get_sales_code(product_package.sales_price_code_id)
 
                 packs.append(
                     PharmDrugPackageDTO(
                         id=pack.id,
                         form_id=pack.form_id,
+                        product_package_id=product_package.id,
+                        product_package=ProductPackageDTO.from_orm(product_package),
                         sales_price_code=spc,
-                        # parent_package_id=pack.parent_id,
-                        package_container=pack.package_container,
+                        package_container=product_package.package_container,
                         product_barcode=self.product_repository.get_product_barcode_by_package_id(pack.id),
                     )
                 )
@@ -107,6 +111,25 @@ class DrugRepository(BaseRepository):
             self.db.add(new_product)
             self.db.flush()
 
+            # ProductPackage owns packaging, pricing, and barcode data. Keep a
+            # client supplied package id mapped to its newly created row so
+            # form-package links and hierarchy references can be resolved.
+            package_ids = {}
+            for package_data in drug_data.product.product_package or []:
+                package = package_data.model_dump(exclude={"id", "sales_price_code", "product_barcode", "parent_package_id", "quantity_per_parent"})
+                package["product_id"] = new_product.id
+                price_code = package_data.sales_price_code
+                if price_code:
+                    price_code_data = price_code.model_dump(exclude={"id"})
+                    sales_price_code = SalesPriceCode(**price_code_data)
+                    self.db.add(sales_price_code)
+                    self.db.flush()
+                    package["sales_price_code_id"] = sales_price_code.id
+                new_package = ProductPackage(**package)
+                self.db.add(new_package)
+                self.db.flush()
+                package_ids[package_data.id] = new_package.id
+
             drug = drug_data.drug_info.__dict__
             drug['product_id'] = new_product.id
 
@@ -130,19 +153,39 @@ class DrugRepository(BaseRepository):
 
                 for fm_pkg in dg_form.form_packages:
                     # if fm_pkg.parent_package_id = 0, then it's a parent package else child
-                    sales_price_code_data = fm_pkg.sales_price_code.__dict__
-                    sales_price_code = SalesPriceCode(**sales_price_code_data)
-                    self.add(sales_price_code)
-                    self.db.flush()
-
+                    linked_package_id = fm_pkg.product_package_id
+                    if linked_package_id is None:
+                        linked_package_id = package_ids.get(fm_pkg.product_package.id if fm_pkg.product_package else fm_pkg.id)
+                    if linked_package_id is None:
+                        # Support clients that still submit package details in
+                        # the form payload by creating the product package.
+                        package_data = fm_pkg.product_package
+                        if package_data is None:
+                            raise ValueError("Each drug form package must reference a product package")
+                        package = package_data.model_dump(exclude={"id", "sales_price_code", "product_barcode", "parent_package_id", "quantity_per_parent"})
+                        package["product_id"] = new_product.id
+                        price_code = package_data.sales_price_code or fm_pkg.sales_price_code
+                        if price_code:
+                            sales_price_code = SalesPriceCode(**price_code.model_dump(exclude={"id"}))
+                            self.db.add(sales_price_code)
+                            self.db.flush()
+                            package["sales_price_code_id"] = sales_price_code.id
+                        new_package = ProductPackage(**package)
+                        self.db.add(new_package)
+                        self.db.flush()
+                        linked_package_id = new_package.id
                     drug_package = PharmDrugFormPackage(
                             form_id=dg_fm.id,
-                            package_container=fm_pkg.package_container,
-                            sales_price_code_id=sales_price_code.id,
+                            product_package_id=linked_package_id,
                             # parent_package_id=form_package.parent_package_id
                         )
                     self.add(drug_package)
                     self.db.flush()
+                    barcodes = fm_pkg.product_barcode or []
+                    if not barcodes and fm_pkg.product_package:
+                        barcodes = fm_pkg.product_package.product_barcode or []
+                    for barcode in barcodes:
+                        self.db.add(Barcode(barcode=barcode, product_packaging_id=drug_package.id))
 
                     # if pack is child
                     if fm_pkg.parent_package_id != 0:
@@ -158,13 +201,6 @@ class DrugRepository(BaseRepository):
                             'package_id': drug_package.id,
                         })
 
-                    barcodes = fm_pkg.product_barcode
-                    for barcode in barcodes:
-                        product_barcode = {
-                            'barcode': barcode,
-                            'product_packaging_id': drug_package.id
-                        }
-                        self.db.add(Barcode(**product_barcode))
 
                 for child_pack in child:
                     # find the parent package id

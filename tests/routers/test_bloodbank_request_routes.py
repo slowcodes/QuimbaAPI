@@ -32,6 +32,7 @@ from models.client import (
     Sex,
     State,
 )
+from models.product import Product
 from routers.bloodbank_router import bloodbank_router
 from security.dependencies import get_current_active_user
 
@@ -53,6 +54,7 @@ def test_list_blood_requests_includes_client_requester_and_crossmatches():
         User,
     ):
         model.__table__.create(engine)
+    Product.__table__.create(engine)
     for model in (ComponentType, BloodUnit, BloodRequest, BloodRequestItem, Crossmatch):
         model.__table__.create(engine)
 
@@ -77,7 +79,6 @@ def test_list_blood_requests_includes_client_requester_and_crossmatches():
         requester = User(id=7, username="requester", password="do-not-return")
         component = ComponentType(
             component_type_id=4,
-            product_package=1,
             code="RBC",
             name="Red Blood Cells",
             shelf_life_days=42,
@@ -155,6 +156,8 @@ def test_list_blood_requests_includes_client_requester_and_crossmatches():
             "storage_temp_min_c": 2,
             "storage_temp_max_c": 6,
             "default_volume_ml": 300,
+            "product_id": None,
+            "product": None,
         }
         assert request_data["crossmatches"][0]["id"] == 17
         assert request_data["crossmatches"][0]["is_compatible"] is True
@@ -167,6 +170,8 @@ def test_list_blood_requests_includes_client_requester_and_crossmatches():
             "storage_temp_min_c": 2,
             "storage_temp_max_c": 6,
             "default_volume_ml": 300,
+            "product_id": None,
+            "product": None,
         }
 
     engine.dispose()

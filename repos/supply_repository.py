@@ -123,7 +123,10 @@ class SupplyRepository(BaseRepository):
                 stock.append({
                     'form': drug_form.drug_form,
                     'quantity': quantity,
-                    'package': drug_form_package.__dict__,
+                    'package': {
+                        **drug_form_package.__dict__,
+                        'product_package': drug_form_package.product_package,
+                    },
                 })
 
         return stock
