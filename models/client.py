@@ -2,7 +2,7 @@ import datetime
 
 from sqlalchemy import Boolean, Column, Double, DateTime, ForeignKey, Integer, String, Date, Enum as SqlEnum, Text, \
     Index, \
-    BLOB, LargeBinary, CheckConstraint
+    BLOB, LargeBinary, CheckConstraint, UniqueConstraint
 from sqlalchemy.orm import relationship
 from models.mixins import SoftDeleteMixin
 from db import Base
@@ -380,3 +380,26 @@ class Referral(Base):
     person = relationship("Person", back_populates="client_referral")
     referred_transactions = relationship("ReferredTransaction", back_populates="referral")
     client_service_carts = relationship("ClientServiceCart", back_populates="client_referral")
+
+
+class BusinessBranchReferral(Base):
+    __tablename__ = "business_branch_referral"
+
+    id = Column(Integer, primary_key=True, index=True)
+    business_branch_id = Column(
+        Integer, ForeignKey("business_branch.id", ondelete="cascade"), nullable=False
+    )
+    referral_id = Column(
+        Integer, ForeignKey("client_referral.id", ondelete="cascade"), nullable=False
+    )
+
+    business_branch = relationship("BusinessBranch")
+    referral = relationship("Referral")
+
+    __table_args__ = (
+        UniqueConstraint(
+            "business_branch_id",
+            "referral_id",
+            name="uq_business_branch_referral_branch_referral",
+        ),
+    )

@@ -5,8 +5,6 @@ from typing import List, Annotated
 from sqlalchemy.orm import Session
 
 from db import get_db
-from repos.pharmacy.drug_group_repository import DrugGroupRepository
-from repos.supply_repository import SupplyRepository
 from repos.pharmacy.pharmacy_repository import PharmacyRepository
 
 pharmacy_router = APIRouter(
@@ -15,24 +13,26 @@ pharmacy_router = APIRouter(
 )
 
 
-# Dependency
-def get_supply_repository(db: Session = Depends(get_db)):
-    return SupplyRepository(db)
-
-
 def get_pharmacy_repository(db: Session = Depends(get_db)):
     return PharmacyRepository(db)
 
 
 @pharmacy_router.get("/stock/")
-def get_all_drug_groups(skip: int = Query(0), limit: int = Query(100),
-                        repo: SupplyRepository = Depends(get_supply_repository),*, 
+def get_pharmacy_inventory(
+                        pharmacy_id: int = Query(..., ge=1),
+                        skip: int = Query(0, ge=0),
+                        limit: int = Query(100, ge=1, le=500),
+                        repo: PharmacyRepository = Depends(get_pharmacy_repository),
+                        *,
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
-    """
-    Get all drug groups with optional pagination.
-    """
-    return repo.pharmacy_inventory(skip=skip, limit=limit)
+    """Get inventory scoped to a pharmacy the current user can access."""
+    return repo.pharmacy_inventory(
+        pharmacy_id=pharmacy_id,
+        user_id=current_user.id,
+        skip=skip,
+        limit=limit,
+    )
 
 
 @pharmacy_router.post("/packages/{package_id}/resolve")
@@ -45,7 +45,11 @@ def resolve_drug_form_package(
 ):
     """Resolve a product package to its pharmacy drug-form package link."""
     try:
-        package_link = repo.resolve_drug_form_package(package_id, product_id)
+        package_link = repo.resolve_drug_form_package(
+            package_id,
+            user_id=current_user.id,
+            product_id=product_id,
+        )
         if package_link is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,

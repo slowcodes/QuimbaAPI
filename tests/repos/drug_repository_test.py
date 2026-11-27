@@ -70,3 +70,57 @@ def test_get_drug_forms_reads_package_fields_from_product_package():
     assert result[0].form_packages[0].product_package_id == 12
     assert result[0].form_packages[0].package_container == "Box"
     assert result[0].form_packages[0].product_barcode == ["123"]
+
+
+def test_update_updates_drug_and_product_fields():
+    mock_session = MagicMock()
+    drug = SimpleNamespace(product_id=4, active_ingredients="old")
+    product = SimpleNamespace(branch_id=2, product_name="Old name")
+    drug_query = MagicMock()
+    drug_query.filter.return_value.first.return_value = drug
+    product_query = MagicMock()
+    product_query.filter.return_value.first.return_value = product
+    mock_session.query.side_effect = [drug_query, product_query]
+
+    drug_info = MagicMock()
+    drug_info.model_dump.return_value = {"active_ingredients": "updated"}
+    product_data = MagicMock()
+    product_data.model_dump.return_value = {
+        "branch_id": 8,
+        "product_name": "Updated name",
+    }
+    drug_data = SimpleNamespace(
+        drug_info=drug_info,
+        product=product_data,
+        model_dump=MagicMock(return_value={}),
+    )
+
+    repo = DrugRepository(mock_session)
+    repo.get = MagicMock(return_value=drug)
+    result = repo.update(12, drug_data)
+
+    assert drug.active_ingredients == "updated"
+    assert product.branch_id == 8
+    assert product.product_name == "Updated name"
+    mock_session.commit.assert_called_once()
+    assert result is drug
+
+
+def test_get_by_manufacturer_filters_by_product_branch():
+    mock_session = MagicMock()
+    query = MagicMock()
+    query.join.return_value = query
+    query.filter.return_value = query
+    query.all.return_value = []
+    mock_session.query.return_value = query
+
+    result = DrugRepository(mock_session).get_by_manufacturer(
+        "Acme", branch_id=5
+    )
+
+    assert any(
+        clause.compare(Product.branch_id == 5)
+        for call in query.filter.call_args_list
+        for clause in call.args
+    )
+    assert result == []

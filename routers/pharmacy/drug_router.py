@@ -23,9 +23,16 @@ def get_drug_repository(db: Session = Depends(get_db)):
 @drug_router.post("/", status_code=status.HTTP_201_CREATED)
 def create_drug(
         drug: DrugDTO,
-        repo: DrugRepository = Depends(get_drug_repository),*, 
+        repo: DrugRepository = Depends(get_drug_repository),
+        *,
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
+    if drug.product is None or drug.product.branch_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="A branch_id is required to create a pharmacy drug",
+        )
+    repo.assert_user_has_branch(current_user.id, drug.product.branch_id)
     return repo.create(drug)
 
 
@@ -38,6 +45,7 @@ def read_drugs(
         repo: DrugRepository = Depends(get_drug_repository),*, 
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
+    repo.assert_user_has_branch(current_user.id, branch_id)
     drugs = repo.get_all(include_deleted=include_deleted, branch_id=branch_id)
     return {'data': drugs[skip: skip + limit], 'total': len(drugs)}
 
@@ -49,6 +57,7 @@ def read_drug(
         repo: DrugRepository = Depends(get_drug_repository),*, 
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
+    repo.assert_user_can_access_drug(current_user.id, drug_id)
     drug = repo.get(drug_id, include_deleted=include_deleted)
     if drug is None:
         raise HTTPException(
@@ -61,10 +70,13 @@ def read_drug(
 @drug_router.put("/{drug_id}", response_model=DrugDTO)
 def update_drug(
         drug_id: int,
+        drug: DrugDTO,
         repo: DrugRepository = Depends(get_drug_repository),*, 
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
-    drug = repo.get(drug_id)
+    repo.assert_user_can_access_drug(current_user.id, drug_id)
+    if drug.product is not None and drug.product.branch_id is not None:
+        repo.assert_user_has_branch(current_user.id, drug.product.branch_id)
     db_drug = repo.update(drug_id, drug)
     if db_drug is None:
         raise HTTPException(
@@ -80,6 +92,7 @@ def soft_delete_drug(
         repo: DrugRepository = Depends(get_drug_repository),*, 
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
+    repo.assert_user_can_access_drug(current_user.id, drug_id)
     db_drug = repo.soft_delete(drug_id)
     if db_drug is None:
         raise HTTPException(
@@ -95,6 +108,7 @@ def restore_drug(
         repo: DrugRepository = Depends(get_drug_repository),*, 
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
+    repo.assert_user_can_access_drug(current_user.id, drug_id)
     db_drug = repo.restore(drug_id)
     if db_drug is None:
         raise HTTPException(
@@ -107,39 +121,50 @@ def restore_drug(
 @drug_router.get("/search/{name}")
 def search_by_name(
         name: str,
+        branch_id: int = Query(..., ge=1),
         include_deleted: bool = False,
         repo: DrugRepository = Depends(get_drug_repository),*, 
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
-
-    return repo.get_by_name(name, include_deleted=include_deleted)
+    repo.assert_user_has_branch(current_user.id, branch_id)
+    return repo.get_by_name(
+        name, include_deleted=include_deleted, branch_id=branch_id
+    )
 
 
 @drug_router.get("/search/manufacturer/{manufacturer}", response_model=List[DrugDTO])
 def search_by_manufacturer(
         manufacturer: str,
+        branch_id: int = Query(..., ge=1),
         include_deleted: bool = False,
         repo: DrugRepository = Depends(get_drug_repository),*, 
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
-    return repo.get_by_manufacturer(manufacturer, include_deleted=include_deleted)
+    repo.assert_user_has_branch(current_user.id, branch_id)
+    return repo.get_by_manufacturer(
+        manufacturer,
+        include_deleted=include_deleted,
+        branch_id=branch_id,
+    )
 
 
 @drug_router.get("/deleted/", response_model=List[DrugDTO])
 def get_deleted_drugs(
+        branch_id: int = Query(..., ge=1),
         repo: DrugRepository = Depends(get_drug_repository),*, 
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
-    return repo.get_deleted()
+    repo.assert_user_has_branch(current_user.id, branch_id)
+    return repo.get_deleted(branch_id=branch_id)
 
 
-def get_drug_repository(db: Session = Depends(get_db)):
+def get_drug_group_repository(db: Session = Depends(get_db)):
     return DrugGroupRepository(db)
 
 
 @drug_router.get("/groups/")
 def get_all_drug_groups(skip: int = Query(0), limit: int = Query(100),
-                        repo: DrugGroupRepository = Depends(get_drug_repository),*, 
+                        repo: DrugGroupRepository = Depends(get_drug_group_repository),*,
     current_user: Annotated[UserDTO, Depends(get_current_active_user)]
 ):
     """

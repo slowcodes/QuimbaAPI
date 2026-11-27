@@ -4,6 +4,10 @@ from sqlalchemy.orm import Session
 
 from dtos.pharmacy.drug import DrugDTO, DrugInfoDTO, DrugGroupDTO, DrugFormDTO, PharmDrugPackageDTO
 from dtos.product import ProductDTO, ProductPackageDTO
+from fastapi import HTTPException, status
+
+from models.auth import BusinessUser
+from models.business import BusinessBranch
 from models.pharmacy import Drug, DrugGroupTag, DrugGroup, DrugForm, PharmDrugFormPackage
 from models.product import Product, ProductPackage, Barcode, PackageHierarchy
 from models.sales import SalesPriceCode
@@ -25,8 +29,42 @@ class DrugRepository(BaseRepository):
         query = self.session.query(Drug).filter(Drug.id == drug_id)
         if not include_deleted:
             query = query.filter(Drug.is_deleted == False)
-        return self.get_complete_drug_dto(
-            query.first())
+        drug = query.first()
+        return self.get_complete_drug_dto(drug) if drug else None
+
+    def assert_user_has_branch(self, user_id: int, branch_id: int) -> None:
+        has_access = (
+            self.session.query(BusinessUser.id)
+            .join(
+                BusinessBranch,
+                BusinessBranch.id == BusinessUser.business_branch_id,
+            )
+            .filter(
+                BusinessUser.user_id == user_id,
+                BusinessBranch.id == branch_id,
+                BusinessBranch.deleted_at.is_(None),
+            )
+            .first()
+        )
+        if has_access is None:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You cannot access this branch",
+            )
+
+    def assert_user_can_access_drug(self, user_id: int, drug_id: int) -> None:
+        branch_id = (
+            self.session.query(Product.branch_id)
+            .join(Drug, Drug.product_id == Product.id)
+            .filter(Drug.id == drug_id)
+            .scalar()
+        )
+        if branch_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Drug not found",
+            )
+        self.assert_user_has_branch(user_id, branch_id)
 
     def get_drug_forms(self, drug_id: int):
         forms = self.session.query(DrugForm).filter(DrugForm.drug_id == drug_id).all()
@@ -73,7 +111,10 @@ class DrugRepository(BaseRepository):
     ) -> List[Drug]:
         query = self.session.query(Drug).join(Product, Drug.product_id == Product.id)
         if not include_deleted:
-            query = query.filter(Drug.is_deleted == False)
+            query = query.filter(
+                Drug.is_deleted.is_(False) | Drug.is_deleted.is_(None),
+                Product.is_deleted.is_(False) | Product.is_deleted.is_(None),
+            )
         if branch_id is not None:
             query = query.filter(Product.branch_id == branch_id)
         count = query.count()
@@ -227,13 +268,34 @@ class DrugRepository(BaseRepository):
             raise e
 
     def update(self, drug_id: int, drug_data: DrugDTO) -> Optional[Drug]:
-        db_drug = self.get(drug_id)
+        db_drug = self.session.query(Drug).filter(Drug.id == drug_id).first()
         if db_drug:
-            for key, value in drug_data.dict(exclude_unset=True).items():
-                setattr(db_drug, key, value)
+            drug_info = drug_data.drug_info
+            if drug_info is not None:
+                for key, value in drug_info.model_dump(
+                    exclude_unset=True,
+                    exclude={"id", "product_id", "drug_form", "drug_group"},
+                ).items():
+                    setattr(db_drug, key, value)
+            if drug_data.product is not None:
+                product = self.session.query(Product).filter(
+                    Product.id == db_drug.product_id
+                ).first()
+                if product is not None:
+                    for key, value in drug_data.product.model_dump(
+                        exclude_unset=True,
+                        exclude={
+                            "id",
+                            "product_package",
+                        },
+                    ).items():
+                        setattr(product, key, value)
+            for key, value in (drug_data.model_dump(exclude_unset=True)).items():
+                if key not in {"drug_info", "product", "drug_forms", "group_tags"}:
+                    setattr(db_drug, key, value)
             self.session.commit()
-            self.session.refresh(db_drug)
-        return db_drug
+            return self.get(drug_id)
+        return None
 
     # Soft delete specific operations
 
@@ -256,13 +318,22 @@ class DrugRepository(BaseRepository):
 
     # Additional useful queries
 
-    def get_by_name(self, name: str, include_deleted: bool = False):
+    def get_by_name(
+        self,
+        name: str,
+        include_deleted: bool = False,
+        branch_id: Optional[int] = None,
+    ):
         products = self.product_repository.search_by_name(name)
+        if branch_id is not None:
+            products = [product for product in products if product.branch_id == branch_id]
         dg = []
         for product in products:
             query = self.session.query(Drug).filter(Drug.product_id == product.id)
             if not include_deleted:
-                query = query.filter(Drug.is_deleted == False)
+                query = query.filter(
+                    Drug.is_deleted.is_(False) | Drug.is_deleted.is_(None)
+                )
             drug = query.first()
             if drug:
                 dg.append(
@@ -270,10 +341,21 @@ class DrugRepository(BaseRepository):
                 )
         return {'data': dg, 'count': len(products)}
 
-    def get_by_manufacturer(self, manufacturer: str, include_deleted: bool = False) -> List[Drug]:
-        query = self.session.query(Drug).filter(Drug.manufacturer.ilike(f"%{manufacturer}%"))
+    def get_by_manufacturer(
+        self,
+        manufacturer: str,
+        include_deleted: bool = False,
+        branch_id: Optional[int] = None,
+    ) -> List[Drug]:
+        query = self.session.query(Drug).join(Product, Drug.product_id == Product.id)
         if not include_deleted:
-            query = query.filter(Drug.is_deleted == False)
+            query = query.filter(
+                Drug.is_deleted.is_(False) | Drug.is_deleted.is_(None),
+                Product.is_deleted.is_(False) | Product.is_deleted.is_(None),
+            )
+        if branch_id is not None:
+            query = query.filter(Product.branch_id == branch_id)
+        query = query.filter(Product.manufacturer.ilike(f"%{manufacturer}%"))
         return query.all()
 
     def get_drug_groups(self, drug_id: int) -> List[DrugGroupDTO]:
@@ -285,5 +367,9 @@ class DrugRepository(BaseRepository):
                 groups.append(DrugGroupDTO(**group.__dict__))
         return groups
 
-    def get_deleted(self) -> List[Drug]:
-        return self.session.query(Drug).filter(Drug.is_deleted == True).all()
+    def get_deleted(self, branch_id: Optional[int] = None) -> List[Drug]:
+        query = self.session.query(Drug).join(Product, Drug.product_id == Product.id)
+        query = query.filter(Drug.is_deleted.is_(True))
+        if branch_id is not None:
+            query = query.filter(Product.branch_id == branch_id)
+        return query.all()
